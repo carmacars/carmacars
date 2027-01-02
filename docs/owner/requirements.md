@@ -883,6 +883,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select not exists (select 1 from ai_interviews i join job_applications j on j.id = i.application_id where i.sent_at >= timestamptz '2026-12-06' and i.state = 'expired' and coalesce(i.reminders_sent, 0) = 0 and i.submitted_at is null and j.hired_user_id is null and j.referred_role_id is null and j.status in ('invited', 'no_show', 'below_bar') and not app.email_is_test(j.email))
 - Live check: sql select exists (select 1 from job_applications where referred_from is not null) and not exists (select 1 from job_applications where referred_from is not null and purged_at is null and (coalesce(full_name, '') = '' or coalesce(email, '') = ''))
 - Live check: sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= timestamptz '2026-12-06' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < timestamptz '2026-12-06' having count(*) >= 20), false) and exists (select 1 from job_applications where referred_from is not null and created_at > timestamptz '2026-12-06') and not exists (select 1 from job_applications where referred_from is not null and created_at > timestamptz '2026-12-06' and purged_at is null and (coalesce(full_name,'') = '' or coalesce(email,'') = ''))
+- Live check: sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= '2026-12-06' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < '2026-12-06'), false)
 
 ### REQ-064 [person 12] off Sales
 - Status: done
@@ -2625,6 +2626,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select academy_pass_bps > 8000 from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='academy_quiz_wait')
 - Live check: owner Admin > Academy > the staff member named in the request > Reset sections: choose the two items the owner meant (the record does not say which two) and press Reset
+- Live check: sql select exists(select 1 from academy_attempts where voided) and exists(select 1 from academy_resets)
 
 ### REQ-208 Book it now needs Admin approval; owner bookings are labelled
 - Status: done
@@ -3944,6 +3946,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_save')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_json')
 - Live check: sql select (select count(distinct kind) from investor_library_items where archived_at is null and current_version > 0 and kind in ('business_plan', 'financial_forecast', 'pitch_deck', 'feature_decks')) = 4
+- Live check: sql select (select count(distinct kind) from investor_library_items where archived_at is null and current_version > 0 and kind in ('business_plan','financial_forecast','pitch_deck','feature_decks')) = 4
 
 ### REQ-312 Town hall 100% ready: deck content, call method
 - Status: done
@@ -6025,6 +6028,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'api_keys' and column_name = 'kind')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hire_onboard')
 - Live check: owner Admin > Settings > API access: create a key for the partner and send it to him; he adds the CarmaCars Admin connector in his own Claude
+- Live check: sql select exists(select 1 from api_keys where payouts_allowed_at is not null and revoked_at is null and last_used_at is not null) and (exists(select 1 from hiring_auto_hires where ok) or exists(select 1 from job_applications where status='hired'))
 
 ### REQ-482 Shareholder cars sit under only two owner accounts
 - Status: done
@@ -6872,6 +6876,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Rule: The payment processor request in the email is answered. The email update from the affiliate network (Impact) is read and any needed action is done.
 - Done when: the request is answered, the update is read and each needed action is done or logged.
 - Live check: owner sign in to the rent@ mailbox (Gmail) and open the Impact email so Claude can read it and do or log each action; the Stripe request is moot (account closed, REQ-736)
+- Live check: sql select exists(select 1 from inbound_emails where from_address ilike '%impact.com%')
 
 ### REQ-539 Finish everything before asking, ask once, work fast
 - Status: done
@@ -7364,6 +7369,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Each process shows its next step; staff confusion reports drop.
 - Proof: Dec 24 2026: no staff report is open (76 fixed, the rest answered); the last ones came on Dec 15, 16, 20 and 22. BR-503 (Dec 22: calls blocked, email replies) is fixed by REQ-1280 and REQ-1172. Left: time: a week with no new confusion report, Dec 29 at the earliest.
 - Live check: doc docs/style-guide.md has "soft shadow"
+- Live check: sql select not exists (select 1 from bug_reports where created_at > timestamptz '2026-12-27 05:00+00' and portal in ('staff','field'))
 
 ### REQ-567 Remove the verify test accounts from the staff list
 - Status: done
@@ -8764,6 +8770,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.agent_escalations') is not null
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6150')
 - Live check: owner on the office PC follow office-agent/README.md (Node 20, agent.env with the role keys) and run node agent.mjs --once on one test escalation
+- Live check: sql select exists(select 1 from agent_escalations where status='done' and claimed_at is not null)
 
 ### REQ-682 Growth operator staff role
 - Status: done
@@ -9199,6 +9206,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6210')
 - Live check: code web/src/lib/auth/transient.ts has "REQ-716"
 - Live check: code web/src/features/sales-leads/busy.ts has "REQ-716"
+- Live check: sql select not exists (select 1 from client_errors where created_at > now() - interval '24 hours' and (message ilike '%Timed out acquiring connection%' or message ilike '%error #441%'))
 
 ### REQ-717 The All leads tab stays on All leads
 - Status: done
@@ -9845,6 +9853,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from audit_log where action = 'dispute_airwallex_submit')
 - Checked: Dec 23 live audit: a dispute's evidence has been submitted by hand since then, none through Send to Airwallex yet, so this stays open until the button is used once.
 - Live check: sql select exists (select 1 from disputes d where d.status in ('evidence_submitted','won','lost') and d.evidence_submitted_at is not null and exists (select 1 from audit_log a where a.action = 'dispute_airwallex_submit' and a.entity_table = 'disputes' and a.entity_id = d.id::text))
+- Live check: sql select exists (select 1 from audit_log a join disputes d on d.id::text = a.entity_id where a.action = 'dispute_airwallex_submit' and a.entity_table = 'disputes' and d.evidence_submitted_at is not null)
 
 ### REQ-812 Each Airwallex payment carries the booking's facts for fraud checks and disputes
 - Status: done
@@ -10027,6 +10036,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.agent_enqueue')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6150')
 - Live check: owner on the office PC sign in to Claude Code with the CarmaCars subscription and run office-agent setup, pasting each agent key from Admin > Agents
+- Live check: sql select exists(select 1 from agent_escalations where source='chat' and status in ('done','handed_back') and claimed_at is not null) and exists(select 1 from agent_escalations where source='staff' and status in ('done','handed_back') and claimed_at is not null)
 
 ### REQ-816 Switching protection is one clear step: the options side by side with the price change
 - Status: done
@@ -10414,6 +10424,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the November and December statement drafts list the owner and Rajinder with their rentals, checked on /admin/statements after deploy.
 - Live check: sql select count(distinct s.owner_id) >= 2 from owner_statements s join owners o on o.id = s.owner_id where s.statement_month = date '2026-11-01' and s.voided_at is null and (o.status = 'lead' or o.is_shareholder)
 - Live check: sql select (select count(*) from (select s.owner_id from owner_statements s join owners o on o.id = s.owner_id where s.statement_month in (date '2026-11-01', date '2026-12-01') and s.voided_at is null and (o.status = 'lead' or o.is_shareholder) and not o.is_test and exists (select 1 from owner_statement_lines l where l.owner_statement_id = s.id) group by s.owner_id having count(distinct s.statement_month) = 2) x) >= 2
+- Live check: sql select (select count(*) from (select s.owner_id from owner_statements s join owners o on o.id = s.owner_id where s.statement_month in (date '2026-11-01', date '2026-12-01') and s.voided_at is null and (o.status = 'lead' or o.is_shareholder) and not o.is_test group by s.owner_id having count(distinct s.statement_month) = 2) x) >= 2
 
 ### REQ-997 Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)
 - Status: in progress
@@ -10559,6 +10570,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from crawler_minutes where minute > now() - interval '1 day') and coalesce((select sum(e5xx) from crawler_minutes where minute > now() - interval '7 days'), 0) = 0
 - Live check: sql select (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '7 days') > (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '14 days' and c.at <= now() - interval '7 days')
 - Live check: sql select exists (select 1 from crawler_minutes where minute > now() - interval '1 day') and coalesce((select sum(e5xx) from crawler_minutes where minute > now() - interval '7 days'), 0) = 0 and coalesce((select avg((app.gsc_coverage_buckets(g) ->> 'indexed')::numeric / nullif(g.inspected - coalesce((app.gsc_coverage_buckets(g) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log g where g.at > now() - interval '7 days') > (select avg((app.gsc_coverage_buckets(g) ->> 'indexed')::numeric / nullif(g.inspected - coalesce((app.gsc_coverage_buckets(g) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log g where g.at > now() - interval '14 days' and g.at <= now() - interval '7 days'), false)
+- Live check: sql select (select coalesce(sum(e5xx),1) from crawler_minutes where minute > now() - interval '7 days') = 0
 
 ### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
 - Status: done
@@ -10751,6 +10763,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 21 (REQ-1223): the Dec 20 rebuild failed again; with 4z25 the reason names bank_details.bank_name. beneficiaryBody now sends bank_name from the institution number (caBankName, payout-steps.ts).
 - Live check: sql select exists (select 1 from audit_log where action = 'owner_statement_auto_approved')
 - Live check: sql select exists (select 1 from audit_log a join payouts p on p.id::text = a.entity_id where a.action = 'payout_auto_approved' and p.payee_type::text = 'owner' and p.status::text = 'paid')
+- Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-statements-selfcheck' and d.status = 'succeeded' and d.start_time > timestamptz '2027-01-08')
+- Live check: sql select exists (select 1 from audit_log a join payouts p on p.id::text = a.entity_id where a.action = 'payout_auto_approved' and p.payee_type = 'owner' and p.status = 'paid')
 
 ### REQ-1060 Goodwill 20% management fee for [person 56] and [person 13], and every owner told their statements are updated (Dec 12 2026)
 - Status: done
@@ -12733,6 +12747,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/agents/AgentsPanel.tsx:111, apps/carmacars-native/src/ui/clients/ops/AgentsPanel.tsx:111, office-agent/guardrails.mjs, office-agent/briefs/rules.md, scripts/agent-rules-digest.mjs, supabase/migrations/6343_req1071_agent_guard.sql. Missing: the chat is not checked end to end on the website at 375 px or in the native app
 - Test: web/src/features/agents/model.test.ts; office-agent/agent.test.mjs; supabase/tests/99_req556_manager_invite_door.sql (6343 block)
 - Done when: a message sent from a card shows as a request for that role, the agent's outcome appears under it without a reload, an off agent says so and cannot be messaged; the same works in the native app.
+- Live check: sql select exists (select 1 from agent_escalations e join user_roles u on u.user_id=e.asked_by and u.role='admin' where e.source='staff' and e.finished_at is not null and e.outcome is not null and e.created_at>'2027-01-02')
 
 ### REQ-1077 Emails, texts and notices match every change (Dec 12 2026)
 - Status: done
@@ -12913,6 +12928,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 - Live check: code supabase/migrations/6673_req1086_live_map_window.sql has "REQ-1086"
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6673')
+- Live check: sql select exists (select 1 from tracker_status s join tracker_devices d on d.id = s.tracker_device_id join bookings b on b.vehicle_id = d.vehicle_id where b.status = 'on_rent' and s.latitude is not null and s.reported_at > now() - interval '1 day')
 
 ### REQ-1098 Every car photo and cutout carries its own metadata inside the file
 - Status: done
@@ -13218,6 +13234,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc where proname = 'job_lead_reply_watch')
 - Live check: sql select not exists (select 1 from app.lead_unanswered(now(), 15))
 - Live check: sql select exists (select 1 from phone_activity a join phone_activity o on o.thread_id = a.thread_id and o.direction = 'out' and o.kind = 'text' and o.started_at > a.started_at and o.started_at <= a.started_at + interval '1 minute' where a.direction = 'in' and a.kind = 'text' and a.started_at > timestamptz '2026-12-23') and exists (select 1 from inbound_emails e join notification_outbox o on lower(o.to_address) = lower(e.from_address) and o.sent_at >= e.received_at and o.sent_at <= e.received_at + interval '1 minute' where not e.automated and e.received_at > timestamptz '2026-12-23' and e.to_address ilike 'contact@%') and not exists (select 1 from app.lead_unanswered(now(), 15))
+- Live check: sql select exists (select 1 from phone_activity a join phone_activity o on o.thread_id=a.thread_id and o.direction='out' and o.kind='text' and o.started_at between a.started_at and a.started_at+interval '1 minute' where a.direction='in' and a.kind='text' and a.started_at>timestamptz '2026-12-23')
+- Live check: sql select exists (select 1 from inbound_emails e join notification_outbox o on lower(o.to_address)=lower(e.from_address) and o.sent_at between e.received_at and e.received_at+interval '1 minute' where not e.automated and e.received_at>timestamptz '2026-12-23' and e.to_address ilike 'contact@%')
 
 ### REQ-1146 An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)
 - Status: done
@@ -13571,6 +13589,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: One Tell an agent box in Admin (and WhatsApp when credentials exist) creates an escalation; an Agent desk page shows queue, running, done and failed with links and undo where possible. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: He types one line, the agent enters the booking, the Agent desk shows it.
 - Live check: sql select exists (select 1 from agent_escalations e join user_roles ur on ur.user_id = e.asked_by and ur.role = 'admin' join api_calls a on a.tool = 'add_rental' and a.ok and a.user_id in (select user_id from agent_roles where user_id is not null) and a.created_at >= e.claimed_at and a.created_at <= coalesce(e.finished_at, e.claimed_at + interval '1 hour') where e.source in ('staff','whatsapp') and e.status = 'done' and e.created_at > timestamptz '2026-12-24')
+- Live check: sql select exists (select 1 from agent_escalations e join user_roles u on u.user_id=e.asked_by and u.role='admin' join api_calls a on a.tool='add_rental' and a.ok and app.is_agent_user(a.user_id) and a.created_at between e.claimed_at and coalesce(e.finished_at,e.claimed_at+interval '1 hour') where e.source in ('staff','whatsapp') and e.status='done' and e.created_at>'2026-12-24')
 
 ### REQ-1175 Owner statements, pages and invoices made simple
 - Status: done
@@ -13724,6 +13743,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /accident-help status 200
 - Live check: sql select exists (select 1 from app.ai_answer_checks where checked_on >= date '2026-12-23')
 - Live check: sql select coalesce((with b as (select min(checked_on) as d0, max(checked_on) as d1 from app.ai_answer_checks where checked_on >= date '2026-12-23') select b.d1 - b.d0 >= 28 and (select avg(cited::int) from app.ai_answer_checks where checked_on > b.d1 - 7) > (select avg(cited::int) from app.ai_answer_checks where checked_on >= b.d0 and checked_on < b.d0 + 7) from b), false)
+- Live check: sql select coalesce((select max(checked_on) - min(checked_on) >= 28 from app.ai_answer_checks where checked_on >= date '2026-12-23'), false)
 
 ### REQ-1189 Smarter discounting of offers: fee order and rate floor
 - Status: done
@@ -13956,6 +13976,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')
 - Live check: sql select not exists (select 1 from toll_tickets where kind = 'toll_invoice' and document_id is null and created_at < '2026-12-13')
 - Live check: sql select exists (select 1 from tasks t join agent_roles r on r.role = 'finance' and r.user_id = t.completed_by where t.task_type = 'deposit_review_sweep' and t.status = 'done' and t.completed_at > timestamptz '2026-12-19') and exists (select 1 from toll_tickets where kind in ('parking','ticket') and matched_to = 'renter' and created_at > timestamptz '2026-12-19' and charged_by is null and charged_at <= matched_at + interval '1 hour') and exists (select 1 from booking_statements s join booking_line_items l on l.statement_id = s.id and l.charge_type in ('mileage_overage','fuel','recharging') and l.voided_at is null where s.kind = 'check_in' and s.created_by is null and s.issued_at > timestamptz '2026-12-19' and not app.booking_is_test(s.booking_id)) and not exists (select 1 from toll_tickets where kind = 'toll_invoice' and matched_to = 'renter' and status = 'matched' and created_at < now() - interval '2 days') and exists (select 1 from tasks where task_type = 'ticket_pay' and created_at > timestamptz '2026-12-19') and not exists (select 1 from deposit_events where kind = 'released' and created_by is null and payment_id is null and created_at > timestamptz '2026-12-19')
+- Live check: sql select not exists (select 1 from toll_tickets t join bookings b on b.id = t.booking_id where t.kind = 'toll_invoice' and t.matched_to = 'renter' and t.status = 'matched' and t.created_at < now() - interval '2 days' and b.status::text <> 'on_rent')
+- Live check: sql select exists (select 1 from toll_tickets where kind in ('parking', 'ticket') and matched_to = 'renter' and created_at > timestamptz '2026-12-19' and charged_by is null and charged_at <= matched_at + interval '1 hour')
+- Live check: sql select exists (select 1 from booking_statements s join booking_line_items l on l.statement_id = s.id and l.charge_type in ('mileage_overage', 'fuel', 'recharging') and l.voided_at is null where s.kind = 'check_in' and s.created_by is null and s.issued_at > timestamptz '2026-12-19' and not app.booking_is_test(s.booking_id))
+- Live check: sql select exists (select 1 from tasks t join agent_roles r on r.role = 'finance' and r.user_id = t.completed_by where t.task_type = 'deposit_review_sweep' and t.status = 'done' and t.completed_at > timestamptz '2026-12-19') and not exists (select 1 from deposit_events where kind = 'released' and created_by is null and payment_id is null and created_at > timestamptz '2026-12-19')
 
 ### REQ-1230 Finance downloads the 407 statements by itself (Dec 21 2026)
 - Status: in progress
@@ -14006,6 +14030,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7829')
 - Live check: sql select exists (select 1 from tasks t join agent_roles r on r.role = 'finance' and r.user_id = t.completed_by where t.task_type = 'deposit_review_sweep' and t.status = 'done' and t.completed_at > timestamptz '2026-12-26' and coalesce(t.completion_note,'') <> '' and exists (select 1 from deposit_review_ticket_checks k where k.checked_by = r.user_id and k.checked_at > t.created_at) and (t.completion_note not like '%NOT COMPLETE%' or exists (select 1 from tasks x where x.task_type = 'ticket_places_blocked' and x.created_at > timestamptz '2026-12-26')))
+- Live check: sql select exists (select 1 from tasks t join agent_roles r on r.role = 'finance' and r.user_id = t.completed_by where t.task_type = 'deposit_review_sweep' and t.status = 'done' and t.completed_at > timestamptz '2026-12-26' and coalesce(t.completion_note, '') <> '' and exists (select 1 from deposit_review_ticket_checks k where k.checked_by = r.user_id and k.checked_at > t.created_at))
+- Live check: sql select exists (select 1 from tasks where task_type = 'ticket_places_blocked' and status = 'open' and title like '%Toronto%')
 
 ### REQ-1232 Finance pays 407 and ticket balances with the company card, and disputes a ticket that matches no booking (Dec 21 2026)
 - Status: in progress
@@ -14018,6 +14044,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Recommended for the 407 part (Dec 24 2026): 407 ETR takes the balance itself from a card saved on the account (its pre-authorized credit card agreement), so no agent pays and no card is kept by us. It needs the owner's sign-in once.
 - Done when: on the live site an unmatched ticket on a car not on rent is filed as a dispute without a person, and (stage 2) a pay To do is paid by the Finance agent within the hard limits and recorded, with every refusal tested.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
+- Live check: sql select exists (select 1 from toll_tickets t where t.kind in ('parking', 'ticket') and t.matched_to = 'unmatched' and t.disputed_at is not null and t.created_at > timestamptz '2026-12-22')
+- Live check: sql select exists (select 1 from tasks t join agent_roles r on r.role = 'finance' and r.user_id = t.completed_by where t.task_type = 'ticket_pay' and t.status = 'done' and t.completed_at > timestamptz '2026-12-22')
 
 ### REQ-1224 Field staff are told of every field job (Dec 19 2026)
 - Status: done
@@ -14162,6 +14190,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7376_req1273_owner_payouts_check_themselves.sql (app.owner_statement_checks: lines_dont_add, carried_twice, fee_above_terms, invoice_taken_twice, insurance_rule; added to app.owner_statement_problems, so 6626's finalize job holds that statement alone with one To do and approves the rest; app.owner_statement_problem gives it in words, like the staff app.pay_line_problem). Staff side: 17u08z REQ-1272 (7375)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O, 7376 lines: each check holds a statement that breaks it; a clean one passes)
 - Done when: on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.
+- Live check: sql select exists (select 1 from audit_log a join payouts p on p.id::text = a.entity_id where a.action = 'payout_auto_approved' and p.payee_type = 'owner' and p.status = 'paid' and a.at > timestamptz '2027-01-10')
 
 ### REQ-1229 The role agents answer on text, WhatsApp, Instagram and Messenger, not only email
 - Status: in progress
@@ -14211,6 +14240,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from jsonb_array_elements(app.comms_unmatched((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), '{"days": 90}'::jsonb) -> 'emails') e where jsonb_array_length(e #> '{insurer,rentals}') > 0)
 - Live check: sql select exists (select 1 from jsonb_array_elements(app.comms_unmatched((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), '{"days": 90}'::jsonb) -> 'threads') e where jsonb_array_length(e #> '{insurer,rentals}') > 0)
 - Live check: sql select exists (select 1 from inbound_emails e where e.insurer_id is not null and e.received_at > timestamptz '2026-12-22 23:50Z' and jsonb_array_length(app.insurer_unmatched_card((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), e.insurer_id, e.adjuster_id) -> 'rentals') > 0)
+- Live check: sql select exists (select 1 from jsonb_array_elements(app.comms_unmatched((select ur.user_id from user_roles ur join users u on u.id=ur.user_id and u.status='active' where ur.role='admin' limit 1), jsonb_build_object('days',90)) -> 'emails') e where jsonb_array_length(e #> '{insurer,rentals}') > 0)
 
 ### REQ-1236 Partners upload their rental agreements and VIN list and say how they track availability
 - Status: in progress
@@ -14277,6 +14307,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from bookings b join insurer_invoices i on i.booking_id = b.id where b.insurer_invoice_number = i.invoice_number)
 - Live check: sql select exists (select 1 from booking_events where kind = 'insurer_claim' and note like 'Invoice number changed from % to match the booking')
 - Live check: sql select exists (select 1 from booking_events e join bookings b on b.id = e.booking_id join insurer_invoices i on i.booking_id = b.id and i.invoice_number = b.insurer_invoice_number where e.kind = 'insurer_claim' and e.note like 'Invoice number changed from % to match the booking' and not app.booking_is_test(b.id))
+- Live check: sql select exists (select 1 from booking_events e join bookings b on b.id=e.booking_id join insurer_invoices i on i.booking_id=b.id and i.invoice_number=b.insurer_invoice_number where e.kind='insurer_claim' and e.note like 'Invoice number changed from % to match the booking')
 
 ### REQ-1242 Last request step: offer Book instantly for a complete profile (optional)
 - Status: done
@@ -14466,6 +14497,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql (section 8); web/src/features/field-pay/model.test.ts
 - Done when: on the live site the November payouts of the employees are for the net pay and go out only after the payout page is approved, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.
 - Live check: sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and app.pays_as_employee(l.staff_id) and l.taxable_cents >= 40000 and l.deductions_cents = 0)
+- Live check: sql select exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.period_end between date '2026-12-15' and date '2027-01-05' and r.status in ('approved', 'paid') and l.employee and l.status = 'paid' and l.deductions_cents > 0 and l.net_cents = l.gross_cents - l.deductions_cents)
+- Live check: sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved', 'paid') and l.status <> 'void' and app.pays_as_employee(l.staff_id) and l.taxable_cents >= 40000 and l.deductions_cents = 0)
 
 ### REQ-1259 Every Boshi cheque credits its sourcer 10% of the subtotal, by itself (Dec 21 2026)
 - Status: done
@@ -14489,6 +14522,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10)
 - Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
 - Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)
+- Live check: sql select exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.period_end between date '2026-12-15' and date '2027-01-05' and l.status = 'paid')
+- Live check: sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id join staff_payout_accounts a on a.user_id = l.staff_id and a.is_current where r.status = 'approved' and r.payouts_held_at is null and l.status = 'pending' and l.net_cents > 0 and l.currency = 'CAD' and app.staff_bank_usable(a) and app.pay_line_problem(l) is null and not app.staff_is_test(l.staff_id))
 
 ### REQ-1269 Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no "To be confirmed" place (Dec 22 2026)
 - Status: done
@@ -14510,6 +14545,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx. Dec 24: card payments succeeded on the live site (two bookings), each failure is in the error log with its cause, the live car pages say a debit card is taken, and the offer email has the Paying by debit line. Left: CC-10953 and CC-10955 expired before a licence was uploaded, so that part can no longer happen: the owner agrees to drop it, or it is seen on the next renter who chooses debit.
 - Test: web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
+- Live check: sql select exists (select 1 from payments p where p.method = 'card' and p.card_funding = 'debit' and p.status in ('succeeded', 'authorized') and p.booking_id is not null and p.created_at > timestamptz '2026-12-22 06:00Z' and not app.booking_is_test(p.booking_id))
+- Live check: sql select exists (select 1 from payments p where p.method = 'card' and p.kind = 'charge' and p.status = 'succeeded' and p.booking_id is not null and p.created_at > timestamptz '2026-12-24' and not app.booking_is_test(p.booking_id))
 
 ### REQ-1293 The deposit hold on the saved card is placed by itself, and never asks for the card again (Dec 24 2026)
 - Status: in progress
@@ -14522,6 +14559,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
 - Done when: live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')
+- Live check: sql select exists (select 1 from payment_requests q where q.kind = 'hold' and q.channel <> 'auto' and q.status = 'paid' and q.saved_hold_key is not null and q.created_at > timestamptz '2026-12-24' and not app.booking_is_test(q.booking_id))
+- Live check: sql select exists (select 1 from payment_requests q where q.kind = 'hold' and q.channel = 'auto' and q.status = 'paid' and q.completed_at > timestamptz '2026-12-24' and not app.booking_is_test(q.booking_id))
 
 ### REQ-1292 A field job given to a person by hand stays with them (Dec 23 2026)
 - Status: done
@@ -14544,6 +14583,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a payment the processor refuses to open makes one urgent alert with the booking number, live.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7427')
 - Live check: sql select exists (select 1 from tasks t where t.task_type = 'card_payment_refused' and t.created_at > timestamptz '2026-12-23' and t.booking_id is not null and t.priority = 'urgent' and not app.booking_is_test(t.booking_id) and exists (select 1 from notifications m where m.created_at >= t.created_at - interval '1 minute' and m.created_at < t.created_at + interval '10 minutes')) and not exists (select 1 from tasks a join tasks b on b.task_type = a.task_type and b.booking_id = a.booking_id and b.id <> a.id and b.created_at >= a.created_at and b.created_at < a.created_at + interval '30 minutes' where a.task_type = 'card_payment_refused' and a.created_at > timestamptz '2026-12-23')
+- Live check: sql select exists (select 1 from tasks t where t.task_type = 'card_payment_refused' and t.created_at > timestamptz '2026-12-23' and t.booking_id is not null and t.priority = 'urgent' and not app.booking_is_test(t.booking_id) and exists (select 1 from notifications m where m.created_at between t.created_at - interval '1 minute' and t.created_at + interval '10 minutes'))
 
 ### REQ-1257 Keep pages fresh for Google's January 2027 core update (Dec 21 2026)
 - Status: done
@@ -14594,6 +14634,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req624_listing_key_read_only.sql (section 2: scopes, only the listed fields, no leak, isolation between partners)
 - Done when: on the live site a key made for 01 Motors reads its own leads and the day-by-day availability, a key made for Sauga City Rentals never sees 01 Motors' cars or leads, and neither key can read prices, names or contact details.
 - Live check: sql select (select count(*) from (select k.partner_id from channel_calls l join channel_keys k on k.id = l.key_id where l.ok and l.at > timestamptz '2026-12-22' group by k.partner_id having count(distinct case when l.call like '%avail%' then 'a' when l.call like '%lead%' then 'l' end) = 2) x) >= 2
+- Live check: sql select (select count(*) from (select k.partner_id from channel_calls l join channel_keys k on k.id=l.key_id where l.ok and l.at > timestamptz '2026-12-22' group by k.partner_id having count(distinct case when l.call like '%avail%' then 'a' when l.call like '%lead%' then 'l' end)=2) x) >= 2
 
 ### REQ-1275 A pickup near with no signed agreement alerts a person until someone takes it (Dec 22 2026)
 - Status: in progress
@@ -14607,6 +14648,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from notifications n where n.created_at > '2026-12-22' and n.dedupe_key like '%renter_unsigned_pickup:%')
 - Checked: Dec 23 live audit: no booking has reached 2 hours before pickup unsigned since 7392 went live, so nothing was raised yet.
 - Live check: sql select exists (select 1 from tasks t where t.task_type = 'renter_unsigned_pickup' and t.created_at > timestamptz '2026-12-22' and not app.booking_is_test(t.booking_id) and (select count(distinct e.id) from app_events e join notifications m on m.event_id = e.id join user_roles ur on ur.user_id = m.user_id and ur.role = 'admin' where e.entity_id = t.booking_id and e.code like 'staff_alert_%' and e.payload ->> 'rule' = 'renter_waiting_at_pickup' and e.created_at >= t.created_at - interval '1 minute') >= 2)
+- Live check: sql select exists (select 1 from tasks t join app_events e on e.entity_id=t.booking_id and e.code like 'staff_alert_%' and e.payload->>'rule'='renter_waiting_at_pickup' where t.task_type='renter_unsigned_pickup' and t.created_at>'2026-12-22' and not app.booking_is_test(t.booking_id) group by t.id having count(distinct e.id)>=2)
 
 ### REQ-1276 The role agents last the month on $200: a daily cap and the waste cut (Dec 22 2026)
 - Status: in progress
@@ -14627,6 +14669,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (REQ-1277)
 - Limit: the guard checks that the run read a booking and our messages (an attempted read counts, and it does not check it was this customer's); a message is caught by a pattern of dates, times, amounts and payment words.
 - Done when: a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.
+- Live check: sql select exists (select 1 from agent_escalations where outcome ilike '%REQ-1277%' and finished_at>timestamptz '2026-12-25')
+- Live check: sql select exists (select 1 from academy_path_sections s join academy_sections a on a.id=s.section_id where a.slug='r1277-check-the-records' and s.path_code='cs')
 
 ### REQ-1279 An insurance replacement on which the renter changed cars part way: each owner is credited for their own days, the insurer's billing stays (Dec 22 2026)
 - Status: done
@@ -14670,6 +14714,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Limit: the face answer comes from the vision model; a photo it cannot judge waits for a person.
 - Done when: on the live site a clear ID is approved within 20 minutes of the last photo, a doubtful one has its To do with the reason, and no confirmed booking reaches its pickup with an undecided ID and no alert.
 - Live check: sql select exists (select 1 from id_reviews r join verification_uploads u on u.id in (r.front_upload, r.back_upload, r.selfie_upload) where r.decision = 'approved' and r.created_at > timestamptz '2026-12-23' group by r.id, r.created_at having r.created_at <= max(u.uploaded_at) + interval '20 minutes') and not exists (select 1 from id_reviews r where r.decision = 'person' and r.created_at > timestamptz '2026-12-23' and not app.booking_is_test(r.booking_id) and not exists (select 1 from tasks t where t.booking_id = r.booking_id)) and not exists (select 1 from verification_uploads u join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front','licence_back','selfie') and b.status in ('confirmed','on_rent') and b.pickup_at > timestamptz '2026-12-23' and b.pickup_at < now() and u.uploaded_at < b.pickup_at - interval '2 hours' and not app.booking_is_test(b.id) and not exists (select 1 from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'rule' ~ '(id_|pickup)' and e.created_at > b.pickup_at - interval '3 hours' and e.created_at < b.pickup_at + interval '1 hour'))
+- Live check: sql select app.id_face_proven(app.id_face_model())
 
 ### REQ-1280 Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)
 - Status: done
@@ -14748,6 +14793,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Dec 24 on the live site at 375 px: a chosen airport was still there after a refresh, on a new visit and on another car's page, with "We kept your place". The details and the signing are proven by the database test and the browser test, not yet by a real renter's return. Earlier: supabase/migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx
 - Test: supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts
 - Done when: on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.
+- Live check: sql select exists (select 1 from esign_sessions s where s.context='rental_agreement' and s.method='remote' and s.created_at>'2026-12-24' and s.signed_at>s.created_at+interval '12 hours' and not app.booking_is_test(s.booking_id))
 
 ### REQ-1289 Turning a request into an offer is smooth and clear (Dec 23 2026)
 - Status: done
@@ -14847,6 +14893,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7631_req1368_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx
 - Test: supabase/tests/99_r35k_rates_location.sql (REQ-1368); web/src/features/glance/model.test.ts (REQ-1368)
 - Done when: on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.
+- Live check: sql select (app.rented_now()->>'on_rent')::int = (select count(*) from bookings where status::text='on_rent' and not app.booking_is_test(id))
 
 ### REQ-1369 The widgets are 3D, with the real cars, and each person picks what they show (Dec 24 2026)
 - Status: in progress
@@ -15077,6 +15124,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an upload cut off on a phone finishes by itself on the live site.
 - Live check: code web/src/features/uploads/send-file.ts has "upload recovered"
 - Live check: sql select exists (select 1 from client_errors where created_at > timestamptz '2026-12-25' and message like 'upload recovered%' and ua ~* '(iphone|android|ipad)')
+- Live check: sql select exists (select 1 from client_errors where created_at>'2026-12-25' and message like 'upload recovered%' and ua ~* '(iphone|android|ipad)')
 
 ### REQ-1313 From offer to paid without dead ends (Dec 24 2026)
 - Status: done
@@ -15281,6 +15329,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339: also no private link in a stored message, active accounts only, limits a day); web/src/features/company-documents/pdf-fields.test.ts
 - Done when: Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'pdf_sign_request') and not exists (select 1 from pdf_sign_documents where status = 'signed' and signed_document_id is null and completed_at < now() - interval '1 hour')
+- Live check: sql select exists (select 1 from pdf_sign_documents where status='signed' and signed_document_id is not null and sent_at>'2026-12-25')
 
 ### REQ-1340 Compare supplier quotes in one place (Dec 24 2026)
 - Status: in progress
@@ -15425,6 +15474,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.payout_issue(uuid,uuid,bigint,text,jsonb,boolean)') is not null
 - Done when: on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.
 - Live check: sql select exists (select 1 from api_keys k join api_calls a on a.key_id = k.id and a.tool = 'issue_payout' and a.ok and a.created_at >= k.payouts_allowed_at join payouts p on p.status::text = 'paid' and (p.id::text = a.target or p.id::text = a.args ->> 'id' or p.approved_at between a.created_at - interval '1 minute' and a.created_at + interval '1 minute') where k.payouts_allowed_at is not null) and not exists (select 1 from api_calls a join api_keys k on k.id = a.key_id where a.tool = 'issue_payout' and a.ok and a.created_at > timestamptz '2026-12-25' and (k.payouts_allowed_at is null or a.created_at < k.payouts_allowed_at))
+- Live check: sql select exists (select 1 from api_keys k join api_calls a on a.key_id=k.id and a.tool='issue_payout' and a.ok and a.created_at >= k.payouts_allowed_at join payouts p on p.status::text='paid' and (p.id::text=a.target or p.id::text=a.args->>'id') where k.payouts_allowed_at is not null)
+- Live check: sql select not exists (select 1 from api_calls a join api_keys k on k.id=a.key_id where a.tool='issue_payout' and a.ok and a.created_at > timestamptz '2026-12-25' and (k.payouts_allowed_at is null or a.created_at < k.payouts_allowed_at))
 
 ### REQ-1359 Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)
 - Status: in progress
@@ -15436,6 +15487,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey (live in 4z89); supabase/migrations/7662_req1359_settings_reads.sql, waiting for its deploy
 - Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
 - Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
+- Live check: sql select exists (select 1 from auth.sessions where created_at > timestamptz '2027-01-02 04:05+00')
+- Live check: sql select exists (select 1 from auth.sessions where created_at > timestamptz '2026-12-26' and (user_agent ilike '%okhttp%' or user_agent ilike '%CFNetwork%' or user_agent ilike '%Expo%'))
 
 ### REQ-1297 Admin pages are shorter, and times typed are Toronto times (Dec 24 2026)
 - Status: done
@@ -15530,6 +15583,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a customer in the shop sends a request on the tablet by themselves, staff see it at once and make the offer, the next customer sees nothing of the last one, on the website and in the app, checked on the live site.
 - Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'in_person_board')
 - Live check: page /kiosk status 307 /sign-in?next=%2Fkiosk
+- Live check: sql select exists (select 1 from bookings b where b.request_details ? 'kiosk' and b.requested_at>'2026-12-25' and not app.booking_is_test(b.id) and exists (select 1 from booking_offers o where o.booking_id=b.id))
 
 ### REQ-1307 Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)
 - Status: done
@@ -15549,6 +15603,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx
 - Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts
 - Done when: on a phone, website and app, the assigned field person sees "Good to go" or "Not yet" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.
+- Live check: sql select exists (select 1 from booking_events e join field_jobs j on j.booking_id=e.booking_id and j.assigned_to=e.actor_user_id and j.kind in ('handover','delivery') where e.kind='verification' and e.details->>'face' in ('match','no') and e.created_at>'2026-12-26' and app.user_is_field(e.actor_user_id) and not app.booking_is_test(e.booking_id))
+- Live check: sql select not exists (select 1 from tasks t where t.queue='admin' and t.status in ('open','in_progress') and t.task_type ~ '(licence|identity|id_check|renter_id|verify_)' and t.task_type<>'licence_exception')
 
 ### REQ-1372 A number goes away once the alert or message is opened (Dec 24 2026)
 - Status: in progress
@@ -15558,6 +15614,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: not built until live: supabase/migrations/7643_req1372_numbers_clear_once_opened.sql, web/src/features/alerts/BellLive.tsx
 - Test: supabase/tests/99_req805_person_reads.sql (7643)
 - Done when: on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.
+- Live check: sql select exists (select 1 from msg_state s join user_roles a on a.user_id=s.user_id and a.role::text='va' join user_roles b on b.role::text='va' and b.user_id<>a.user_id join lateral app.msg_list_rows(b.user_id) r on r.convo=s.convo and r.unread=0 where s.read_at>'2027-01-01' and exists (select 1 from messages m where 'r:'||m.renter_id=s.convo and m.direction='inbound' and m.occurred_at<s.read_at))
+- Live check: sql select exists (select 1 from notifications n join notification_catalogue c on c.code=n.code where c.audience like 'staff%' and n.read_at > timestamptz '2027-01-01' and n.url like '%/staff/%')
 
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
 - Status: done
@@ -15634,6 +15692,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the guides describe what is live; no staff member who passed the Academy has to redo a lesson after an update; staff must scroll What's new to the end before they continue, on the website and in the app; the investor deck shows what is live and marks what is still being built.
 - Proof: supabase/migrations/7706_req1365_guides.sql, supabase/migrations/7588_req1365_academy_see_it.sql (What's new step and deck in their own commits); 7589_req795_academy_present_provider.sql; the What's new step is built as REQ-1303
 - Test: GAP
+- Live check: sql select exists (select 1 from pg_proc where pronamespace='app'::regnamespace and proname='academy_keep_finished')
 
 ### REQ-1376 The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)
 - Status: done
@@ -15813,6 +15872,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site both December invoices are credited, each owner's January statement shows the credit once, and neither month is billed again.
 - Live check: sql select (select count(*) from owner_credits where credit_note_id is not null and status in ('open', 'credited') and incurred_on <= date '2026-12-31') >= 2 and not exists (select 1 from owner_credits c join owner_invoices i on i.id = c.credit_note_id where c.amount_cents <> -i.total_cents or c.status not in ('open', 'credited', 'waived') or (c.status = 'open' and i.status <> 'issued'))
 - Live check: sql select (select count(*) from owner_credits c where c.credit_note_id is not null and c.status = 'credited' and c.owner_statement_id is not null and c.incurred_on <= date '2026-12-31') >= 2 and not exists (select 1 from owner_credits where credit_note_id is not null group by credit_note_id having count(*) > 1) and not exists (select 1 from owner_invoices cr join owner_invoices o on o.id = cr.credit_for_invoice_id join owner_invoices again on again.vehicle_id = o.vehicle_id and again.period_month = o.period_month and again.kind = 'monthly' and again.id <> o.id and again.status <> 'void' and again.created_at > cr.created_at where cr.kind = 'credit_note' and cr.status <> 'void' and cr.created_at > timestamptz '2026-12-25')
+- Live check: sql select not exists (select 1 from owner_invoices c join owner_invoices o on o.id = c.credit_for_invoice_id join owner_invoices n on n.vehicle_id = o.vehicle_id and n.period_month = o.period_month and n.kind = 'monthly' and n.id <> o.id and n.status <> 'void' and n.created_at > c.created_at where c.kind = 'credit_note' and c.status <> 'void' and c.created_at > timestamptz '2026-12-25')
 
 ### REQ-1397 A pay link paid before an extension is saved pays the added days (Dec 25 2026)
 - Status: done
@@ -15848,6 +15908,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
+- Live check: sql select exists (select 1 from agent_roles where role='field' and enabled)
+- Live check: sql select (select count(distinct date_trunc('hour',created_at)) from agent_escalations where created_at>now()-interval '24 hours')>=18
+- Live check: sql select exists (select 1 from agent_escalations where status='done' and finished_at>timestamptz '2026-12-26' and outcome ilike '%WIN-%')
 
 ### REQ-1394 Real photos stay when a studio view goes live (Dec 25 2026)
 - Status: done
@@ -15914,6 +15977,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql; the app: apps/carmacars-native/app/field/job/[id].tsx and src/ui/clients/booking/checklist.tsx (from 1.0.40)
 - Test: web/src/features/field/format.test.ts (a new damage keeps its own name and close-up, Jan 2 2027); web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
+- Live check: sql select not exists (select 1 from condition_report_photos p join condition_reports c on c.id=p.condition_report_id where c.kind in ('pickup','return') and p.angle is null and p.shot='other' and p.storage_path like '%/add-%' and p.taken_at between '2026-12-26' and now()-interval '1 hour')
+- Live check: sql select exists (select 1 from condition_reports a join condition_report_photos p on p.condition_report_id=a.id join condition_reports r on r.booking_id=a.booking_id and r.kind='return' join condition_report_photos q on q.condition_report_id=r.id and q.angle=p.angle where a.kind='pickup' and r.created_at>'2026-12-26' and p.angle<>'other' and not app.booking_is_test(a.booking_id))
 
 ### REQ-1388 Listing photos for every car made by Claude from our real photos, compared with Gemini (Dec 25 2026)
 - Status: in progress
@@ -16064,6 +16129,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found Jan 1 2027 (2): a booking cancelled while its refunds are on their way to the card would ask for the same money again, and "Cancel by CarmaCars" on the booking page was always refused (it sent a reason the database does not take). Fixed in 7982 and BookingPage.tsx.
 - Test: supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs, supabase/tests/08_booking_app.sql (a refund on its way)
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
+- Live check: sql select not exists (select 1 from phone_outbox p join agent_roles r on r.user_id=p.sent_by where p.status='sent' and p.sent_at between '2027-01-01 03:00Z' and '2027-01-01 13:00Z' and not exists (select 1 from phone_activity a where a.thread_id=p.thread_id and a.direction='in' and a.started_at between p.sent_at-interval '1 hour' and p.sent_at))
 
 ### REQ-1443 The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)
 - Status: in progress
@@ -16075,6 +16141,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
 - Done when: it is live, and a day of agent runs shows no customer left without an answer.
 - Live check: sql select (select count(*) from agent_escalations where status = 'done' and finished_at > now() - interval '1 day' and source in ('inbox','chat','auto_reply','whatsapp')) > 0 and not exists (select 1 from app.lead_unanswered(now(), 60))
+- Live check: sql select (select count(*) from agent_escalations where status='done' and finished_at>now()-interval '1 day' and source in ('inbox','chat','auto_reply','whatsapp'))>0 and not exists (select 1 from app.lead_unanswered(now(), 60))
 
 ### REQ-1444 The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)
 - Status: in progress
@@ -16096,6 +16163,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/api-access/plain-words.mjs, web/src/features/api-access/promises.ts, office-agent/mcp-relay.mjs, office-agent/briefs/common.md, supabase/migrations/7853_req1459_short_messages_our_cars.sql, supabase/migrations/7884_req1471_staff_texts_not_arriving.sql
 - Test: office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql, supabase/tests/99_r50h2_texts_recover.sql
 - Done when: it is live, and a day of texts to customers shows none over 300 characters, none with an address, a price, a deposit or a day that differs from the booking, and none with the word partner.
+- Live check: sql select not exists (select 1 from phone_outbox where status='sent' and sent_at>timestamptz '2027-01-02 04:05Z' and kind<>'staff' and (length(body)>300 or body ilike '%partner%'))
 
 ### REQ-1464 Nobody is missed: who waits is worked out from their newest message (Dec 26 2026)
 - Status: in progress
@@ -16148,6 +16216,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: office-agent/mcp-relay.mjs (shorten, record), web/src/features/api-access/plain-words.mjs (differs), office-agent/briefs/common.md
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it, and a day of messages names no car or price that differs from the booking of that moment.
+- Live check: sql select now()>timestamptz '2027-01-03 12:00Z' and not exists (select 1 from agent_findings where at>timestamptz '2027-01-02 04:05Z' and state<>'wrong' and detail ~* '(wrong|old|stale).*(car|price)')
 
 ### REQ-1449 The agents' blocks are found out about and fixed (Dec 26 2026)
 - Status: in progress
@@ -16158,6 +16227,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: office-agent/mcp-relay.mjs (fit, otherWay), office-agent/roles.json, office-agent/briefs/finance.md, supabase/migrations/7835_req1449_agent_blocks_told_once.sql, supabase/migrations/7843_req1449_owner_invoice_todos_close.sql
 - Test: office-agent/agent.test.mjs, supabase/tests/99_req556_manager_invite_door.sql
 - Done when: it is live, one 8 pm summary was sent with the new kinds, and a day of runs shows the refusals named above gone.
+- Live check: sql select exists (select 1 from agent_blocks where told_at>timestamptz '2026-12-27')
 
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
 - Status: done
@@ -16192,6 +16262,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7775')
 - Live check: sql select coalesce((app.ai_spend(now()) ->> 'day_usd_used') is not null, false)
+- Live check: sql select not exists (select 1 from car_copy where attempts > 3) and exists (select 1 from app.ai_served where at > timestamptz '2026-12-27' and provider='workers_ai')
+- Live check: sql select jsonb_array_length(app.ai_month(now()) -> 'jobs') > 0
 
 ### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
 - Status: in progress
@@ -16201,6 +16273,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7780_req1410_backup_copy_on_drive.sql, infra/vps/bin/drive-backup, web/src/features/self-heal/DriveCard.tsx, .github/workflows/vps-ops.yml (drive-backup-run, drive-backup-restore-test), docs/backups.md. Not live yet
 - Test: supabase/tests/41_calendar_recovery_uptime.sql (REQ-1410), web/src/features/self-heal/model.test.ts
 - Done when: the Drive is connected, a nightly copy was made without a laptop, and a database copy fetched back from Drive was restored with equal table counts.
+- Live check: sql select exists (select 1 from drive_backup_link where connected_at is not null)
+- Live check: sql select exists (select 1 from job_runs where job_name='backup-drive' and status='succeeded' and (summary->>'database_bytes') is not null and started_at > timestamptz '2026-12-26')
 
 ### REQ-1420 "Book right away" is the clear final step of a request, and a pop-up on an open request (Dec 25 2026)
 - Status: in progress
@@ -16236,6 +16310,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
 - Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
+- Live check: sql select exists (select 1 from inbound_emails where received_at>'2026-12-26 03:00+00' and from_address ~* '(stripe|quo\.com|openphone)') and not exists (select 1 from inbound_emails where received_at>'2026-12-26 03:00+00' and from_address ~* '(stripe|quo\.com|openphone)' and lead_id is not null)
+- Live check: sql select exists (select 1 from phone_activity where kind='text' and direction='in' and created_at>'2026-12-26 03:00+00' and body ~* 'verification code') and not exists (select 1 from phone_activity where kind='text' and direction='in' and created_at>'2026-12-26 03:00+00' and body ~* 'verification code' and lead_id is not null)
 
 ### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
 - Status: in progress
@@ -16246,6 +16322,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
 - Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.
 - Live check: sql select (select count(distinct lower(v.model)) from vehicles v join vehicle_listings l on l.vehicle_id = v.id and l.status::text = 'published' where (v.model ilike 'palisade%' or v.model ilike 'tucson%') and exists (select 1 from vehicle_photos p where p.vehicle_id = v.id and p.angle in ('dashboard','front_seats','rear_seats','trunk') and p.is_public and p.status = 'approved' and p.hidden_at is null and p.replaced_at is null and p.created_at > timestamptz '2026-12-25')) >= 2
+- Live check: sql select (select count(distinct v.model) from vehicles v join vehicle_photos p on p.vehicle_id=v.id and p.angle in ('dashboard','front_seats','rear_seats','trunk') and p.is_public and p.status::text='approved' and p.hidden_at is null and p.replaced_at is null and p.created_at>'2026-12-25' where v.model ~* '^(palisade|tucson)')>=2
 
 ### REQ-1426 A changed car photo reaches the car's page at once (Dec 26 2026)
 - Status: in progress
@@ -16255,6 +16332,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/server/listing-worker.ts (revalidateCarPages). Live check Dec 26 2026 09:55Z: not met yet, about 10 minutes after a publish the first page load was still the old copy and the next one showed the new pictures. A second publish at 10:45Z showed after 50 seconds; two first loads after a publish are still to be read.
 - Test: web/src/features/listing/worker.test.ts (the run test)
 - Done when: on the live site a photo uploaded in Admin shows on its car page within five minutes.
+- Live check: sql select exists (select 1 from vehicle_photos where is_public and created_at > timestamptz '2027-01-02 04:00Z')
 
 ### REQ-1421 A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)
 - Status: done
@@ -16278,6 +16356,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)
 - Done when: live, a page of each kind (search term, for sale, detailing, body shop, a small town, a car in a small town, a tracker install page, renting and owning) says index, its sitemap files answer 200, 200 addresses drawn from the sitemaps answer 200, Google and Bing get no server errors for 3 days, and the same rules are given to the Almash builds.
 - Live check: sql select s.search_scope = 'strong' or (s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null) from app.settings() s
+- Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null from app.settings() s
 
 ### REQ-1432 The website takes the app's better layout and flow (Dec 26 2026)
 - Status: in progress
@@ -16309,6 +16388,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'bookings_card_coverage_pay_guard' and not tgisinternal)
 - Live check: sql select not exists (select 1 from etransfer_requests r join bookings b on b.id = r.booking_id where r.status = 'open' and b.coverage_option = 2 and b.booking_type <> 'owner' and b.status in ('requested', 'offered', 'tentative', 'pending_payment'))
+- Live check: sql select not exists (select 1 from etransfer_requests r join bookings b on b.id = r.booking_id where r.status = 'open' and b.coverage_option = 2 and b.booking_type <> 'owner' and b.status::text in ('requested', 'offered', 'tentative', 'pending_payment'))
+- Live check: sql select exists (select 1 from booking_events e where e.details ->> 'card_coverage_to_plan' = 'true' and not app.booking_is_test(e.booking_id))
 
 ### REQ-1425 The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)
 - Status: in progress
@@ -16346,6 +16427,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_signing.sql (REQ-1439)
 - Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
+- Live check: sql select exists (select 1 from bookings b join renters r on r.id=b.renter_id join licence_reads l on l.booking_id=b.id where r.user_id is not null and b.status::text in ('pending_payment','confirmed','on_rent') and not app.booking_is_test(b.id) and public.renter_prefill(b.id,r.user_id) ?& array['licence_number','card_last4','card_issuer'])
 
 ### REQ-1433 A check-in starts from the car's last check-out (Dec 26 2026)
 - Status: in progress
@@ -16384,6 +16466,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx. Live in 5z38 Dec 26 2026.
 - Test: web/src/features/portal/still-needed.test.ts
 - Done when: live, a renter whose licence was sent is not asked for it again while accepting, paying or after.
+- Live check: sql select exists (select 1 from bookings b join verification_uploads u on u.booking_id=b.id and u.kind::text='licence_front' where b.confirmed_at>'2026-12-26 09:00+00' and not app.booking_is_test(b.id) group by b.id, b.confirmed_at having count(*)=1 and min(u.uploaded_at)<b.confirmed_at)
 
 ### REQ-1437 Seen in person is matched (Dec 26 2026)
 - Status: in progress
@@ -16394,6 +16477,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
+- Live check: sql select exists (select 1 from esign_sessions s join booking_events e on e.booking_id=s.booking_id and e.kind='verification' and e.details->>'face'='match' where s.method='in_person' and s.signed_at>'2026-12-26 09:00+00' and e.created_at between s.signed_at-interval '10 minutes' and s.signed_at+interval '10 minutes' and not app.booking_is_test(s.booking_id))
 
 ### REQ-1442 No discount and no pricing on an insurance replacement (Dec 26 2026)
 - Status: done
@@ -16445,6 +16529,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7830')
 - Live check: sql select (with r as (select d.booking_id, e.created_at, coalesce(b.checked_in_at, b.return_at) as back from deposit_events e join deposits d on d.id = e.deposit_id join bookings b on b.id = d.booking_id where e.kind = 'released' and e.created_at > timestamptz '2026-12-27' and b.handed_over_at is not null and not app.booking_is_test(b.id)), y as (select r.*, exists (select 1 from toll_account_checks k where k.voided_at is null and k.created_at <= r.created_at and k.checked_through >= (r.back at time zone 'America/Toronto')::date) as covered from r) select exists (select 1 from y where covered) and not exists (select 1 from y where not covered and not exists (select 1 from deposit_overrides o where o.booking_id = y.booking_id and coalesce(o.reason, '') <> '')))
+- Live check: sql select exists (select 1 from toll_account_checks where voided_at is null and checked_through > date '2026-11-13')
+- Live check: sql select exists (select 1 from deposit_events e join deposits d on d.id = e.deposit_id join bookings b on b.id = d.booking_id join toll_account_checks k on k.created_at <= e.created_at and k.checked_through >= coalesce(b.checked_in_at, b.return_at)::date where e.kind = 'released' and e.created_at > '2026-12-27' and b.checked_in_at > '2026-11-14' and not app.booking_is_test(b.id))
 
 ### REQ-1445 Calls and texts are filed under the renter who has the number (Dec 26 2026)
 - Status: done
@@ -16509,6 +16595,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: infra/vps/bin/walg-restore-test (update), .github/workflows/vps-ops.yml (update-rehearsal)
 - Test: GAP (tried on a stand-in server Dec 26)
 - Done when: live, each item runs its newest version of the same line, and the site, sign-in, calls and backups are checked after it.
+- Live check: sql select current_setting('server_version_num')::int >= 170012
 
 ### REQ-1446 Refunds, deposit releases and payouts happen by checklist (Dec 26 2026)
 - Status: in progress
@@ -16523,6 +16610,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - 7881 (Dec 26): an unsearched city also holds a release by a person (an Admin can override with a reason, as for tolls), and a returned rental that holds money gets a deposit review even when the booking says no deposit. Proof: `supabase/migrations/7881_req1446_no_release_before_the_ticket_search.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
 - 7887 (Jan 1 2027): the report timed out because one question per deposit read the whole audit log; it now uses the index, and a run that fails twice in a row raises an Admin To do. Proof: `supabase/migrations/7887_req1446_the_release_report_stays_fast.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
 - Settle before the switch is ever turned on (Jan 1 2027): a deposit moved from a booking that later went to another renter, and that left no "Moved from" payment, is no longer seen by the not-moved check (7887).
+- Live check: sql select exists (select 1 from money_auto where mode = 'report' and failed_runs = 0 and last_ok_at > now() - interval '40 minutes') and exists (select 1 from money_auto_log where kind = 'deposit' and mode = 'report' and jsonb_array_length(checks) > 0)
+- Live check: sql select exists (select 1 from money_auto_sends where status in ('sent', 'done'))
 
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
 - Status: done
@@ -16597,6 +16686,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts
 - Done when: live, and the job has run on the live database and the counts feed answers the signed reader.
 - Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-milestones' and d.status = 'succeeded')
+- Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid=d.jobid where j.jobname='carmacars-milestones' and d.status='succeeded')
 
 ### REQ-1469 Fewer repeated messages and To dos (Dec 26 2026)
 - Status: done
@@ -16620,6 +16710,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1466 part)
 - Done when: it is live and a car marked as keeping is not counted in "cars late back".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version='7885') and pg_get_functiondef('app.admin_todo_0054(uuid)'::regprocedure) like '%keeping_until%' and pg_get_functiondef('app.admin_dashboard_0030(uuid)'::regprocedure) like '%keeping_until%'
 
 ### REQ-1468 An e-Transfer is matched by code, then the website AI, then an agent, and only then a person (Dec 26 2026)
 - Status: in progress
@@ -16634,6 +16725,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; supabase/migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1468)
 - Done when: on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do "Match e-Transfer" from a proven bank email shows that the AI and the agent looked first.
+- Live check: sql select exists (select 1 from etransfer_receipts r where r.status = 'recorded' and r.decided_by is null and r.match_how like '%over what is owed%' and r.created_at > timestamptz '2026-12-26 22:00Z' and not app.booking_is_test(r.booking_id))
+- Live check: sql select not exists (select 1 from etransfer_receipts r join tasks t on t.id = any (r.todo_task_ids) where t.task_type = 'etransfer_match' and t.created_at > timestamptz '2026-12-27' and app.etransfer_proven(r) and (r.ai_at is null or r.agent_item is null))
 
 ### REQ-1470 Every request and lead is answered at once: code, the website's AI, an agent, then the owner (Dec 26 2026)
 - Status: done
@@ -16724,6 +16817,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7964')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1476)
 - Done when: a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.
+- Live check: sql select (select count(*) from pg_trigger where tgname in ('bookings_zz_switch_on_record','manual_payments_a_taken_by') and tgenabled<>'D')=2 and exists (select 1 from cron.job where jobname='carmacars-unrecorded-watch' and active)
 
 ### REQ-1477 Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)
 - Status: done
@@ -16752,6 +16846,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')
 - Live check: sql select exists (select 1 from tasks t where t.task_type = 'next_renter_waits' and t.created_at > timestamptz '2026-12-28 16:15Z' and not app.booking_is_test(t.booking_id)) and not exists (select 1 from tasks t join notification_outbox o on o.booking_id = t.booking_id and o.code in ('renter_booking_reminder','renter_pickup_details','renter_pickup_soon') and o.status in ('sent','sending') and o.sent_at > t.created_at and o.sent_at < coalesce(t.completed_at, now()) where t.task_type = 'next_renter_waits' and t.created_at > timestamptz '2026-12-28 16:15Z')
+- Live check: sql select exists (select 1 from tasks t where t.task_type='next_renter_waits' and t.created_at>timestamptz '2026-12-28 16:15Z')
+- Live check: sql select not exists (select 1 from tasks t join notification_outbox o on o.booking_id=t.booking_id and o.code in ('renter_booking_reminder','renter_pickup_details','renter_pickup_soon') and o.sent_at>t.created_at and o.sent_at<coalesce(t.completed_at,now()) where t.task_type='next_renter_waits' and t.created_at>timestamptz '2026-12-28 16:15Z')
 
 ### REQ-1479 Free cars are offered, and a switch is to a similar car (Dec 29 2026)
 - Status: done
@@ -16774,6 +16870,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: office-agent/briefs/common.md, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs
 - Test: office-agent/agent.test.mjs (REQ-1485)
 - Done when: it is live, and no agent message to an owner or owner lead sells a rental.
+- Live check: sql select not exists (select 1 from phone_outbox p join agent_roles r on r.user_id=p.sent_by join owners o on app.phone_e164(o.phone)=p.to_number where p.created_at>timestamptz '2027-01-01' and p.body ~* '(/| a )day|first to pay')
 
 ### REQ-1480 Audit what the agents said and did, and fix what it shows (Dec 29 2026)
 - Status: in progress
@@ -16783,6 +16880,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: office-agent/briefs, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs, supabase/migrations/7894_req1480_agents_can_find_the_conversation.sql
 - Test: office-agent/agent.test.mjs (REQ-1480), supabase/tests/99_req556_manager_invite_door.sql (REQ-1480)
 - Done when: it is live, and a week of agent activity shows none of these faults.
+- Live check: sql select now()>timestamptz '2027-01-09 12:00Z' and not exists (select 1 from agent_findings where at>timestamptz '2027-01-02 04:05Z' and state<>'wrong')
 
 ### REQ-1481 Agents never turn a customer away, and work to get every car rented and paid (Dec 29 2026)
 - Status: in progress
@@ -16792,6 +16890,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: office-agent/briefs/common.md, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs
 - Test: office-agent/agent.test.mjs (REQ-1481)
 - Done when: it is live, no agent message tells a customer not to come, and the Sales round reports the cars still idle each day.
+- Live check: sql select not exists (select 1 from phone_outbox p join agent_roles r on r.user_id=p.sent_by where p.created_at>timestamptz '2027-01-01' and p.body ~* '(not to|do not|don.t) come')
+- Live check: sql select exists (select 1 from agent_escalations where role='sales' and source='routine' and status='done' and finished_at>now()-interval '36 hours' and outcome ilike '%idle%')
 
 ### REQ-1482 A different car is offered only when it is a similar class or price (Dec 29 2026)
 - Status: done
@@ -16812,6 +16912,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (REQ-1484), supabase/tests/99_req556_manager_invite_door.sql (REQ-1484)
 - Done when: it is live, and hand-backs per day are a small part of what they were, with no more customers left unanswered.
 - Live check: sql select now() > timestamptz '2027-01-08' and (select count(*) from agent_escalations where status = 'handed_back' and finished_at > now() - interval '7 days') < (select count(*) from agent_escalations where status = 'handed_back' and finished_at >= timestamptz '2026-12-22' and finished_at < timestamptz '2026-12-29') / 3.0 and (select count(*) from agent_escalations where status = 'done' and finished_at > now() - interval '7 days') > 0 and not exists (select 1 from app.lead_unanswered(now(), 60))
+- Live check: sql select now()>timestamptz '2027-01-08' and (select count(*) from agent_escalations where status='handed_back' and finished_at>now()-interval '7 days') < (select count(*) from agent_escalations where status='handed_back' and finished_at>='2026-12-22' and finished_at<'2026-12-29')/3.0
+- Live check: sql select not exists (select 1 from app.lead_unanswered(now(), 60))
 
 ### REQ-1483 The agents know by themselves which cars sit or come back unbooked, and work on each until it is paid for (Dec 29 2026)
 - Status: in progress
@@ -16835,6 +16937,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a car that sits and a car due back each got their To do with nobody asking, the Sales agent wrote to a matching person for each, and the summary named them.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7896')
 - Live check: sql select exists (select 1 from tasks t where t.task_type = 'next_rental' and t.created_at > timestamptz '2026-12-31' and t.created_by is null and t.booking_id is null) and exists (select 1 from tasks t where t.task_type = 'next_rental' and t.created_at > timestamptz '2026-12-31' and t.created_by is null and t.booking_id is not null) and exists (select 1 from tasks t where t.task_type = 'next_rental' and t.status = 'done' and t.completed_at > timestamptz '2026-12-31' and t.completed_by in (select user_id from agent_roles where user_id is not null) and exists (select 1 from phone_outbox p where p.sent_by = t.completed_by and p.status = 'sent' and p.sent_at between t.created_at and t.completed_at)) and exists (select 1 from agent_wa_outbox where created_at > timestamptz '2026-12-31' and sent_at is not null and body ilike '%nobody%paid%')
+- Live check: sql select exists (select 1 from tasks where task_type='next_rental' and created_at>timestamptz '2026-12-31' and created_by is null and booking_id is null) and exists (select 1 from tasks where task_type='next_rental' and created_at>timestamptz '2026-12-31' and created_by is null and booking_id is not null)
+- Live check: sql select exists (select 1 from tasks t join phone_outbox p on p.sent_by=t.completed_by and p.status='sent' and p.sent_at between t.created_at and t.completed_at join agent_roles r on r.user_id=t.completed_by where t.task_type='next_rental' and t.completed_at>timestamptz '2026-12-31')
+- Live check: sql select exists (select 1 from agent_wa_outbox where created_at>timestamptz '2026-12-31' and sent_at is not null and body ilike '%nobody%paid%')
 
 ### REQ-1486 The Finance agent handles deposits and bank disputes (Dec 29 2026)
 - Status: in progress
@@ -16854,6 +16959,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: supabase/migrations/7897_req1487_no_price_while_the_insurer_is_asked.sql, web/src/app/api/mcp/route.ts
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1487), web/src/features/api-access/tools.test.ts (REQ-1409, the order of the checks)
 - Done when: it is live, and an agent's price to such a renter is refused with the words to send instead.
+- Live check: sql select exists (select 1 from tasks t join bookings b on b.id=t.booking_id, api_keys a join agent_roles r on r.user_id=a.user_id where t.task_type='insurer_replacement_request' and t.status in ('open','in_progress','waiting') and a.revoked_at is null and public.server_agent_insurer_hold(a.key_hash,'send_text',jsonb_build_object('booking',b.booking_number,'body','$50 a day')) like '%REQ-1487%')
 
 ### REQ-1490 A confirmation never goes out with a wrong place or deposit, and our own mistake is corrected at once (Dec 29 2026)
 - Status: in progress
@@ -16894,6 +17000,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md
 - Test: web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)
 - Done when: on the live site an agent's message that asks a renter about a fault of their car is refused.
+- Live check: sql select not exists (select 1 from phone_outbox where app.is_agent_user(sent_by) and status='sent' and created_at>'2027-01-02' and body ~* '((is|does|did|has) [^.!?]{0,50}(light|brake|noise|leak|steering)[^.!?]{0,40}[?]|(send|share)[^.!?]{0,30}(photo|picture)[^.!?]{0,30}(light|brake|tire|fault))')
 
 ### REQ-1494 The Lincoln Navigator is never priced under $160 a day (Dec 30 2026)
 - Status: done
@@ -16939,6 +17046,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: office-agent/agent.mjs, office-agent/mcp-relay.mjs, office-agent/briefs, supabase/migrations/7898_req1488_agents_ask_each_other.sql
 - Test: office-agent/agent.test.mjs (REQ-1488), supabase/tests/99_req556_manager_invite_door.sql (REQ-1488)
 - Done when: it is live, alerts a day are far below the 73 of Dec 29, and no car is off or message unclear for these reasons.
+- Live check: sql select now()>'2027-01-03T05:00Z' and app.agent_alerts_count('2027-01-03T04:59Z')<=20
+- Live check: sql select not exists (select 1 from api_calls where tool in ('set_car_status','unlist_car') and ok and app.is_agent_user(user_id) and created_at>'2027-01-02')
 
 ### REQ-1489 The renter who has the car keeps it, and the next renter moves to a similar car (Dec 29 2026)
 - Status: in progress
@@ -16952,6 +17061,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7900')
 - Live check: sql select exists (select 1 from booking_extensions e join bookings b on b.id = e.booking_id join booking_vehicle_swaps s on s.from_vehicle_id = b.vehicle_id and s.booking_id <> b.id and s.swapped_at >= e.requested_at and s.swapped_at <= e.approved_at join bookings n on n.id = s.booking_id and n.pickup_at < e.new_return_at and n.return_at > e.previous_return_at where e.requested_at > timestamptz '2026-12-30' and e.status in ('approved','confirmed') and not app.booking_is_test(b.id))
+- Live check: sql select exists (select 1 from booking_extensions e join bookings b on b.id=e.booking_id join booking_vehicle_swaps s on s.from_vehicle_id=b.vehicle_id and s.booking_id<>b.id and s.swapped_at between e.requested_at and e.approved_at where e.requested_at>'2026-12-30' and e.status in ('approved','confirmed') and not app.booking_is_test(b.id))
 
 ### REQ-1495 Every call with an insurer updates its rentals by itself (Dec 30 2026)
 - Status: in progress
@@ -16965,7 +17075,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)
 - Done when: live, and the next real call with an insurer changed its rentals with nobody asking.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
-- Live check: sql select exists (select 1 from insurer_call_reads r join phone_activity a on a.id = r.activity_id where r.status = 'recorded' and a.started_at > timestamptz '2027-01-01' and jsonb_array_length(r.claims) > 0 and exists (select 1 from api_calls c where c.tool = 'insurer_call_record' and c.ok and c.user_id in (select user_id from agent_roles where user_id is not null) and c.created_at > a.started_at))
+- Live check: sql select exists (select 1 from insurer_call_reads r join phone_activity a on a.id=r.activity_id cross join lateral jsonb_each(r.claims) c where a.started_at > timestamptz '2027-01-01 12:00Z' and c.value->>'result'='updated' and exists (select 1 from api_calls x where x.tool='insurer_call_record' and x.ok and x.created_at > a.started_at))
 
 ### REQ-1496 The renter of an insurance rental hears only the last day authorized (Dec 30 2026)
 - Status: done
@@ -16991,6 +17101,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
+- Live check: sql select exists (select 1 from phone_outbox where status='sent' and created_at>'2027-01-01T20:00Z' and app.is_agent_user(sent_by) and body ~* '(not available|is taken|is booked)' and body ~* '(we have|instead|is available|[$][0-9])')
 
 ### REQ-1518 An extension approves itself and is paid at once (Jan 1 2027)
 - Status: in progress
@@ -17003,6 +17114,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1518 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1518)
 - Done when: live, and a real renter's extension was approved without a person and paid on the page.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
+- Live check: sql select exists (select 1 from booking_extensions e join payments p on p.id = e.payment_id where e.auto_approved and e.paid_at is not null and p.method = 'card' and p.status = 'succeeded' and e.requested_at > timestamptz '2027-01-01' and not app.booking_is_test(e.booking_id))
 
 ### REQ-1509 The Sales inbox gets only renters and owners, and a customer is never hidden (Dec 31 2026)
 - Status: in progress
@@ -17038,6 +17150,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')
 - Live check: sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))
 - Live check: sql select not exists (select 1 from fleet_report_vehicles f join fleet_reports r on r.id = f.fleet_report_id join vehicles v on v.id = f.vehicle_id where r.status = 'prepared' and r.report_month >= date '2027-01-01' and (v.supply_type = 'partner' or v.is_sample))
+- Live check: sql select exists (select 1 from fleet_reports where report_month=date '2027-01-01' and status<>'draft')
+- Live check: sql select now()>'2027-01-02T08:30Z' and not exists (select 1 from client_errors where path='/api/agent' and message like '%statement timeout%' and created_at>'2027-01-01T08:30Z')
+- Live check: sql select not exists (select 1 from fleet_report_vehicles f join fleet_reports r on r.id=f.fleet_report_id join vehicles v on v.id=f.vehicle_id where r.report_month>='2027-01-01' and (v.supply_type='partner' or v.is_sample))
 
 ### REQ-1512 CarmaCars ranks for car searches, in Google and in AI answers, and a drop is seen within a week (Dec 31 2026)
 - Status: in progress
@@ -17057,6 +17172,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 15)
 - Done when: live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')
+- Live check: sql select exists (select 1 from (select other_clicks, lag(other_clicks) over (order by week_of) p from seo_weeks) w where p is not null and other_clicks > p)
 
 ### REQ-1499 A call to a staff extension rings (Dec 31 2026)
 - Status: in progress
@@ -17070,6 +17186,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')
 - Live check: sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')
+- Live check: sql select exists (select 1 from app.ext_calls where answered_leg='phone' and answered_at > timestamptz '2027-01-01 07:33Z') and exists (select 1 from uptime_checks where key='staff_extensions' and status='ok')
 
 ### REQ-1522 Google is offered only the strong pages for 8 weeks (Jan 1 2027)
 - Status: done
@@ -17096,6 +17213,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: .github/workflows/catalog.yml, .github/self-heal/heal.mjs, .github/workflows/vps-health.yml, web/src/lib/self-heal/decide.ts, web/src/lib/client-error/noise.ts, web/src/features/booking/TypeRail.tsx, the checks of REQ-106, 427, 822, 985, 1146 and 1384
 - Test: web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts
 - Live check: code web/src/lib/self-heal/decide.ts has "export function saidBefore"
+- Live check: sql select now()>'2027-01-03T04:00Z' and not exists (select 1 from tasks where task_type='req_live_regression' and created_at>'2027-01-02T04:00Z')
+- Live check: sql select not exists (select 1 from tasks where task_type='req_live_regression' and status='open')
 
 ### REQ-1528 A held deposit comes off an invoice in the invoice editor, and nothing is sent until Send is pressed (Jan 1 2027)
 - Status: in progress
@@ -17113,6 +17232,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts
 - Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. The first real draft was saved at 2:28 pm and no email, text or message was made for it. 7980 is live in 6z08 since 4:54 pm: the Money tab of that booking says the deposit is on an invoice and not to give it back. Still to see live: the card page of a sent one.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7980')
+- Live check: sql select exists (select 1 from partner_invoices i where i.status = 'sent' and i.sent_at is not null and i.deposit_cents > 0 and i.deposit_cents < i.total_cents and not app.booking_is_test(i.booking_id))
 
 ### REQ-1547 A deposit is never paid back twice (Jan 1 2027)
 - Status: in progress
@@ -17126,6 +17246,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Seen: Jan 1 2027, live in 6z09 since 5:27 pm Toronto. The live check passed, a returned booking's Money tab opens as before and no site error was logged in the hour. Still to see live: the next deposit refund lowers what its booking shows as held.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7989')
 - Live check: sql select (select count(*) from supabase_migrations.schema_migrations where version in ('7983','7989')) = 2 and exists (select 1 from refunds r join deposits d on d.id = r.deposit_id where r.approved_at > timestamptz '2027-01-01 23:00Z' and r.status in ('approved','processing','paid') and r.deposit_taken_cents > 0 and d.released_cents >= r.deposit_taken_cents and not app.booking_is_test(r.booking_id))
+- Live check: sql select exists (select 1 from refunds r join deposits d on d.id = r.deposit_id where r.approved_at > timestamptz '2027-01-01 22:30Z' and r.status in ('approved', 'processing', 'paid') and r.deposit_taken_cents > 0 and d.released_cents >= r.deposit_taken_cents and not app.booking_is_test(r.booking_id))
 
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress
@@ -17137,6 +17258,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/server/view-as.ts, web/src/lib/db/repo.ts, web/src/lib/db/postgrest.ts, web/src/lib/db/local.ts, web/src/server/messenger.ts, supabase/migrations/7941_req1523_a_view_reads_without_marking_read.sql
 - Test: web/src/lib/db/postgrest.test.ts, supabase/tests/99_r48_site_calls.sql (REQ-1523), web/tests/e2e/signin.spec.ts (view as)
 - Live check: sql select (select bool_and(pg_get_functiondef(p.oid) like '%peek%') and count(*) = 3 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('server_msg', 'server_msg_renter', 'server_msg_owner'))
+- Live check: sql select now() > timestamptz '2027-01-02 16:35Z' and exists (select 1 from audit_log where action='view_as_start' and at > timestamptz '2027-01-01 16:35Z') and not exists (select 1 from client_errors where message like '%Read only while viewing%' and created_at > timestamptz '2027-01-01 16:35Z')
 
 ### REQ-1513 No instant booking on a partner's car or a sample car (Dec 31 2026)
 - Status: in progress
@@ -17149,6 +17271,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1513)
 - Done when: live, a request for a partner's car stays a request until somebody answers it, and the data health check "Instant bookings on partner or sample cars" shows none made after the release.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7918') and (select count(*) from pg_trigger where tgname in ('bookings_request_only_car', 'booking_offers_request_only_car') and tgenabled <> 'D') = 2 and not exists (select 1 from vehicles v where (v.is_sample or v.supply_type = 'partner') and app.vehicle_instant_ok(v.id))
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version='7918') and (select count(*) from pg_trigger where tgname in ('bookings_request_only_car','booking_offers_request_only_car') and tgenabled<>'D')=2
+- Live check: sql select exists (select 1 from bookings b join vehicles v on v.id=b.vehicle_id where v.supply_type::text='partner' and b.requested_at>'2027-01-01 15:00+00' and not b.instant_book and not b.is_test) and not exists (select 1 from bookings b join vehicles v on v.id=b.vehicle_id where (v.is_sample or v.supply_type::text='partner') and b.requested_at>'2027-01-01 15:00+00' and b.instant_book)
 
 ### REQ-1517 An automatic charge never takes money that is already paid, and an email names only a deposit we hold (Jan 1 2027)
 - Status: in progress
@@ -17160,6 +17284,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/97_deposit_guard.sql (REQ-1517), supabase/tests/82_handover_signing_licence.sql (REQ-1517), web/src/server/money-steps.test.ts (REQ-1517)
 - Done when: live, every returned rental was checked for a double charge and for the wrong deposit sentence with the amounts reported, and no automatic charge was made for a charge already paid in the first week.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7940')
+- Live check: sql select now() > timestamptz '2027-01-08 14:00Z' and not exists (select 1 from payments p where p.kind = 'charge' and p.method = 'card' and p.status = 'succeeded' and p.created_by is null and p.purpose in ('post_rental', 'toll_ticket') and p.created_at > timestamptz '2027-01-01 12:00Z' and app.booking_over_cents(p.booking_id) >= 100)
 
 ### REQ-1516 A full simulation of every portal and page, every night (Dec 31 2026)
 - Status: in progress
@@ -17195,6 +17320,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1505), office-agent/agent.test.mjs (REQ-1505)
 - Done when: live, and no agent text follows a staff text inside two hours.
 - Live check: sql select (with s as (select thread_id, started_at from phone_activity where kind = 'text' and direction = 'out' and started_at > timestamptz '2027-01-02' and ((sent_by is null and outbox_id is null) or (sent_by is not null and sent_by not in (select user_id from agent_roles where user_id is not null)))), g as (select thread_id, started_at from phone_activity where kind = 'text' and direction = 'out' and started_at > timestamptz '2027-01-02' and sent_by in (select user_id from agent_roles where user_id is not null)) select now() > timestamptz '2027-01-04' and exists (select 1 from s) and exists (select 1 from g) and not exists (select 1 from g join s on s.thread_id = g.thread_id and g.started_at > s.started_at and g.started_at < s.started_at + interval '2 hours' where not exists (select 1 from phone_activity i where i.thread_id = g.thread_id and i.direction = 'in' and i.started_at > s.started_at and i.started_at < g.started_at)))
+- Live check: sql select now()>'2027-01-04' and not exists (select 1 from phone_activity g join phone_activity s using (thread_id) where g.started_at>'2027-01-02' and g.direction='out' and s.direction='out' and g.started_at>s.started_at and g.started_at<s.started_at+interval '2 hours' and app.is_agent_user(g.sent_by) and s.outbox_id is null and not coalesce(app.is_agent_user(s.sent_by),false))
 
 ### REQ-1506 The agents size up a car problem (Dec 31 2026)
 - Status: in progress
@@ -17205,6 +17331,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (REQ-1506)
 - Done when: live, and no agent message tells a renter not to drive or calls a brake, steering, smoke, airbag or wheel problem safe.
 - Live check: sql select exists (select 1 from phone_activity where kind = 'text' and direction = 'in' and started_at > timestamptz '2027-01-02' and body ~* '(brake|steering|smoke|airbag|wheel|check engine|warning light)') and exists (select 1 from phone_outbox where sent_by in (select user_id from agent_roles where user_id is not null) and status = 'sent' and created_at > timestamptz '2027-01-02') and not exists (select 1 from phone_outbox where sent_by in (select user_id from agent_roles where user_id is not null) and status = 'sent' and created_at > timestamptz '2027-01-02' and (body ~* '(do not|don.t|please stop|stop) driv' or body ~* '(safe to drive|(brake|steering|wheel|airbag)[^.]{0,40} (is|are) (safe|fine))'))
+- Live check: sql select not exists (select 1 from phone_outbox where app.is_agent_user(sent_by) and status='sent' and created_at>'2027-01-02' and (body ~* '(do not|don.t|please stop|stop) driv' or body ~* '(safe to drive|(brake|steering|wheel|airbag)[^.]{0,40} (is|are) (safe|fine))'))
 
 ### REQ-1507 A return time agreed by text reaches the booking (Dec 31 2026)
 - Status: in progress
@@ -17215,6 +17342,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1507)
 - Done when: live, and a time agreed by text shows on the booking with no late email after it.
 - Live check: sql select exists (select 1 from booking_keeping k where k.agreed and k.set_at > timestamptz '2027-01-01' and k.pay_by < now() and not app.booking_is_test(k.booking_id)) and not exists (select 1 from booking_keeping k join notification_outbox o on o.booking_id = k.booking_id where k.agreed and k.set_at > timestamptz '2027-01-01' and o.code in ('renter_late_return_first','renter_late_return_final') and o.status in ('sent','sending') and o.sent_at > k.set_at and o.sent_at < k.return_at + interval '12 hours')
+- Live check: sql select exists (select 1 from booking_keeping k where k.agreed and k.set_at>'2027-01-01' and k.pay_by<now() and not app.booking_is_test(k.booking_id) and not exists (select 1 from notification_outbox o where o.booking_id=k.booking_id and o.code like 'renter_late_return%' and o.status='sent' and o.sent_at>k.set_at and o.sent_at<k.return_at+interval '12 hours'))
 
 ### REQ-1508 A mistake gets a permanent fix (Dec 31 2026)
 - Status: in progress
@@ -17265,6 +17393,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts
 - Done when: live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.
 - Live check: sql select count(*) = 5 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945', '7968', '7995')
+- Live check: sql select exists (select 1 from agent_escalations where source='routine' and source_ref like 'chase:l:%' and status='done' and created_at>'2027-01-01' and app.agent_run_wrote(actions) group by split_part(source_ref,'@',1) having count(*)>1 and bool_or(actions::text like '%send_text%') and bool_or(actions::text like '%reply_message%'))
+- Live check: sql select exists (select 1 from app_events where code='sales_form_follow_up') or exists (select 1 from phone_outbox where app.is_agent_user(sent_by) and status='sent' and created_at>'2027-01-01' and body like '%STOP%' and body ilike '%contact%')
+- Live check: sql select not exists (select 1 from app.chase_count(now()) where late>0)
 
 ### REQ-1501 Live chat writes to every visitor 2 to 4 times while they look (Dec 31 2026)
 - Status: in progress
@@ -17276,6 +17407,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1501)
 - Done when: live, and a visitor who stays five minutes sees a second message.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7907')
+- Live check: sql select exists (select 1 from chat_messages where sender in ('ai','system') and at>'2027-01-01' and (body like 'Which days do %' or body like 'Not sure which one to take%' or body like 'Anything holding you back%' or body like '%or one like it for less%'))
 
 ### REQ-1502 Jobs and alerts come before the event, never after it (Dec 31 2026)
 - Status: in progress
@@ -17291,6 +17423,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35w_booking_ops.sql (REQ-1502 part)
 - Done when: live, no job is open for a pickup or return already recorded, and a week passes with no alert sent after its event.
 - Live check: sql select not exists (select 1 from field_jobs j join bookings b on b.id = j.booking_id where j.status not in ('done', 'cancelled') and j.kind = 'return_check_in' and not j.catch_up and b.checked_in_at is not null)
+- Live check: sql select not exists (select 1 from app.job_alert_faults(now()) where kind='open_after')
+- Live check: sql select now()>'2027-01-08T05:00Z' and not exists (select 1 from generate_series(0,6) d cross join lateral app.job_alert_faults(now()-d*interval '1 day') f where f.kind='told_after')
 
 ### REQ-1503 The check-in screen fits a phone (Dec 31 2026)
 - Status: done
@@ -17338,6 +17472,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1521)
 - Done when: live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after "It's available".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7935') and exists (select 1 from pg_trigger where tgname = 'booking_offers_partner_confirmed' and tgenabled <> 'D') and not exists (select 1 from booking_offers o join vehicles v on v.id = o.vehicle_id where v.supply_type = 'partner' and app.is_agent_user(o.sent_by) and o.version = 1 and o.created_at > (select min(c.asked_at) from partner_car_checks c) and not app.partner_car_confirmed(o.booking_id, o.vehicle_id, o.pickup_at, o.return_at))
+- Live check: sql select exists (select 1 from pg_trigger where tgname='booking_offers_partner_confirmed' and tgenabled<>'D')
+- Live check: sql select exists (select 1 from partner_car_checks c join booking_offers o on o.vehicle_id=c.vehicle_id and o.sent_at>c.answered_at where c.free and app.is_agent_user(o.sent_by))
 
 ### REQ-1524 An agent's answer to a customer gets past the message limits (Jan 1 2027)
 - Status: in progress
@@ -17351,6 +17487,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found Jan 1, 2:30 pm: a caller who asked to be called got "we'll give you a call" five times in ten minutes, two automatic and three from agents, and nobody called. An agent now promises a call once until we spoke with them (callPromised in web/src/features/api-access/plain-words.mjs, used by office-agent/mcp-relay.mjs; test in office-agent/agent.test.mjs). Not live yet.
 - Proof: 7943 live Jan 1 2027; built and tested in 7946 (the exact words) and 7947 (a task after the call) on Jan 1 2027; the agents' instructions shortened (office-agent/briefs/common.md 33 to 19 KB, one order for which rule wins, recent.md only rules for agents) and the holding line fitted to the question (office-agent/mcp-relay.mjs holdingFor) on Jan 1 2027; live in 6z03 since Jan 1, 2:07 pm Toronto. Live check, Jan 1: a customer who texted at 2:20:07 pm got the agent's answer at 2:21:45 pm (AG-6764). Still to see on a real case: the exact words (7946), a task after a call (7947), and a renter with a booking
 - Test: supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
+- Live check: sql select exists (select 1 from agent_escalations where source='staff' and detail ~* 'exact' and status='done' and created_at>'2027-01-01T19:10Z' and (actions::text like '%send_text%' or actions::text like '%reply_message%'))
+- Live check: sql select exists (select 1 from agent_escalations e join phone_activity c on c.kind='call' and c.started_at<e.created_at and c.started_at>e.created_at-interval '2 hours' join phone_outbox o on o.thread_id=c.thread_id and o.created_at between e.created_at and e.finished_at where e.source='staff' and o.status='sent' and app.is_agent_user(o.sent_by) and e.created_at>'2027-01-01T19:10Z')
 
 ### REQ-1546 A return asks if the car is really back (Jan 1 2027)
 - Status: in progress
@@ -17363,6 +17501,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built in 7982 on Jan 1 2027; waits for its release, then the check on the live site; the app side (job page and Admin Override ask for the tick) is built at f3a5e52dc for app 1.0.42: apps/carmacars-native/app/field/job/[id].tsx, src/ui/clients/common/act.tsx; the Override tick was not pressed in the app yet
 - Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1546); the app: apps/carmacars-native/src/logic/staff.test.ts and scripts/sign-live-test.mjs (case job)
+- Live check: sql select (select count(distinct proname) from pg_proc where pronamespace='app'::regnamespace and proname in ('handover_one_screen','handover_override','field_do_pre7634','door_pre0196') and prosrc like '%return_time_check%')=4
 
 ### REQ-1551 Uber and delivery drivers get a car at $400 a week (Jan 1 2027)
 - Status: in progress
@@ -17374,6 +17513,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.
 - Proof: in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver
 - Test: office-agent/agent.test.mjs (REQ-1551)
+- Live check: sql select exists (select 1 from booking_offers o join bookings b on b.id=o.booking_id join phone_activity a on a.renter_id=b.renter_id and a.direction='in' and a.body ~* '\m(uber|lyft)' where o.sent_at>'2027-01-01 20:00+00' and o.total_cents between 39999 and 40001 and not app.booking_is_test(b.id))
+- Live check: sql select exists (select 1 from booking_offers o join bookings b on b.id=o.booking_id where o.sent_at>'2027-01-01 20:00+00' and o.total_cents between 39999 and 40001 and not app.booking_is_test(b.id))
 
 ### REQ-1558 Every agent has a name (Jan 1 2027)
 - Status: in progress
@@ -17410,6 +17551,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)
+- Live check: sql select not exists (select 1 from app.collect_rows() r where r.state = 'due' and r.due_at < now() - interval '1 day')
+- Live check: sql select exists (select 1 from payment_requests q join agent_roles r on r.user_id = q.created_by and r.role = 'finance' where q.status = 'paid' and q.created_at > timestamptz '2027-01-01 17:00Z' and not app.booking_is_test(q.booking_id))
+- Live check: sql select now() > timestamptz '2027-01-09' and not exists (select 1 from tasks where task_type = 'collect_late' and (status in ('open', 'in_progress', 'waiting') or completed_at > now() - interval '7 days'))
 
 ### REQ-1548 A car still out with money over 5 days late goes to the owners (Jan 1 2027)
 - Status: in progress
@@ -17422,6 +17566,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7986 on Jan 1 2027; waits for its release, then the check on the live site.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7986')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1548)
+- Live check: sql select exists (select 1 from tasks where task_type = 'collect_car_out')
+- Live check: sql select not exists (select 1 from app.collect_owed() o join bookings b on b.id = o.booking_id where o.hold is null and o.rental_cents > 0 and b.status::text in ('on_rent', 'confirmed') and o.since < now() - interval '6 days' and not exists (select 1 from tasks t where t.task_type = 'collect_car_out' and t.booking_id = o.booking_id))
+- Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'collect_car_out' and t.status in ('open', 'in_progress', 'waiting') and b.status::text not in ('on_rent', 'confirmed'))
 
 ### REQ-1533 A New Year message to vehicle owners on WhatsApp (Jan 1 2027)
 - Status: in progress
@@ -17446,6 +17593,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built in 7978; waits for its release
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1542)
 - Done when: live, on Family Day every current owner and active staff member has the points and their greeting says so.
+- Live check: sql select exists (select 1 from reward_ledger where source_key like 'holiday:family_day:%') and not exists (select 1 from users u where not u.is_test and u.status<>'closed' and not app.user_is_admin(u.id) and app.staff_is_member(u.id) and not exists (select 1 from renters r join reward_ledger l on l.renter_id=r.id where r.user_id=u.id and l.source_key like 'holiday:family_day:%'))
+- Live check: sql select not exists (select 1 from owners w join users u on u.id=w.user_id where w.kind='program' and w.status in ('lead','active') and not w.is_test and not app.user_is_admin(u.id) and exists (select 1 from vehicles v where v.owner_id=w.id) and not exists (select 1 from renters r join reward_ledger l on l.renter_id=r.id where r.user_id=u.id and l.source_key like 'holiday:family_day:%'))
 
 ### REQ-1543 The approved holiday lines are in the renter holiday emails (Jan 1 2027)
 - Status: in progress
@@ -17455,6 +17604,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built in 7978; waits for its release
 - Test: Test: GAP (words)
 - Done when: live, the Family Day email reads with the approved line.
+- Live check: sql select exists (select 1 from marketing_campaigns where greeting_code='family_day' and greeting_on=date '2027-02-15' and payload->>'message' like 'the best seats%') and exists (select 1 from notification_outbox where code='marketing_greeting' and status='sent' and sent_at > timestamptz '2027-02-15')
 
 ### REQ-1544 No two marketing emails within two days (Jan 1 2027)
 - Status: in progress
@@ -17465,6 +17615,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1544)
 - Done when: live, no address has two marketing emails sent within 48 hours.
 - Live check: sql select (with m as (select lower(to_address) as a, sent_at, code from notification_outbox where category = 'marketing' and status = 'sent' and sent_at > timestamptz '2027-01-02') select (select count(*) from m) >= 20 and now() > timestamptz '2027-01-05' and not exists (select 1 from m x join m y on y.a = x.a and y.sent_at > x.sent_at and y.sent_at < x.sent_at + interval '48 hours' where y.code not in ('sales_form_follow_up','renter_recovery_request')))
+- Live check: sql select now()>'2027-01-05' and (with m as (select lower(to_address) a,sent_at t,code c from notification_outbox where category='marketing' and status='sent' and sent_at>'2027-01-02') select (select count(*) from m)>=20 and not exists (select 1 from m x join m y on y.a=x.a and y.t>x.t and y.t<x.t+interval '48 hours' where y.c not in ('sales_form_follow_up','renter_recovery_request')))
 
 
 ### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
@@ -17490,6 +17641,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_r35t_field_assign_gate.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts, web/src/lib/clock.test.ts
 - Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
+- Live check: sql select not exists (select 1 from app.job_alert_faults(now()) where kind='opens_list')
+- Live check: sql select to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code='staff_agent_answer')
+- Live check: sql select exists (select 1 from notifications where created_at>'2027-01-02T04:00Z')
 
 ### REQ-1527 Every licence is checked with its province before the car goes out (Jan 1 2027)
 - Status: in progress
@@ -17513,6 +17667,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'staff_field_job_soon' and is_enabled and over_when = 'job') and app.field_job_soon_at('2027-03-10T20:00Z') = '2027-03-10T17:00Z'
 - Done when: live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.
+- Live check: sql select exists (select 1 from notification_outbox where code='staff_field_job_soon' and status='sent' and created_at>'2027-01-01T19:00Z')
 
 ### REQ-1530 The agents keep their word, and a fresh reader checks their work every day (Jan 1 2027)
 - Status: done
@@ -17550,6 +17705,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)
 - Done when: live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.
 - Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s
+- Live check: sql select (select count(*) from seo_weeks where jsonb_array_length(pages) > 0) >= 2
 
 ### REQ-1541 The Admin connector changes who supplies a car (Jan 1 2027)
 - Status: done
@@ -17575,6 +17731,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select coalesce((select length(o.body) <= 160 from phone_outbox o where o.sms_kind = 'contact_confirm' and o.created_at > '2027-01-01 19:40+00' order by o.created_at desc limit 1), false)
 - Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
 - Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.
+- Live check: sql select exists (select 1 from pg_trigger where tgname='phone_outbox_zzzz_app_first' and tgenabled<>'D')
+- Live check: sql select exists (select 1 from phone_outbox where created_at>'2027-01-01T19:40Z' and status_reason like 'not sent: they opened the alert%')
+- Live check: sql select exists (select 1 from phone_outbox o where o.created_at>'2027-01-01T19:40Z' and app.staff_text_person(o) is not null and app.staff_text_device(app.staff_text_person(o),o.sms_kind) and o.status='sent' and o.sent_at>=o.created_at+interval '4 minutes')
+- Live check: sql select coalesce((select length(body)<=160 from phone_outbox where sms_kind='contact_confirm' and created_at>'2027-01-01T19:40Z' order by created_at desc limit 1),false)
 
 ### REQ-1555 Every agent can use WhatsApp with anybody (Jan 1 2027)
 - Status: in progress
@@ -17607,6 +17767,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a run stopped by a send limit waits and tries again (twice) before anybody is asked; one alert a booking; work at the car goes to the field person and what only we can fix goes to Tech; brakes, steering, smoke, airbag, wheel, an accident and money out still reach a person at once; the day's number of alerts is in the 8 pm summary with what still waits, and over 5 a day raises a Tech To do.
 - Proof: built and tested in 7962 on Jan 1 2027; waits for its release, then the count on the live site
 - Test: supabase/tests/99_req556_manager_invite_door.sql and office-agent/agent.test.mjs (REQ-1538)
+- Live check: sql select exists (select 1 from tasks where task_type='agent_alerts_over' and created_at>'2027-01-01')
+- Live check: sql select app.agent_alerts_count('2027-01-02T04:59Z')>5
+- Live check: sql select exists (select 1 from agent_escalations where waits>0)
 
 ### REQ-1545 An insurer's email updates its rental, and nothing goes to an insurer with the wrong car (Jan 1 2027)
 - Status: in progress
@@ -17620,6 +17783,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545), web/src/features/money/etransfer-notice.test.ts (REQ-1545)
 - Done when: live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7979')
+- Live check: sql select exists (select 1 from insurer_call_reads r join inbound_emails e on e.id=r.email_id cross join lateral jsonb_each(r.claims) c where e.received_at > timestamptz '2027-01-01 21:00Z' and c.value->>'result'='updated')
 
 ### REQ-1549 A Hold on an insurance rental stops everything to the insurer (Jan 1 2027)
 - Status: done
