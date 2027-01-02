@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import { parseIntake } from '@/features/whatsapp-intake/parse';
+import { linkedPhoneTakes, parseIntake } from '@/features/whatsapp-intake/parse';
+import { whatsappAnswers } from '@/server/phone';
 import { attachOldPhoto } from '@/server/old-photo-attach';
 import { storeBugReport } from '@/server/bug-report-create';
 import { takeReceiptPhotos } from '@/server/receipt-inbox';
@@ -35,13 +36,19 @@ async function keyFor(messageId: string, i: number): Promise<string> {
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const words = (e: unknown) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'It did not work.');
 
+/** REQ-1218 (7294): an owner on the Agent desk's WhatsApp list. Their words go to the agents. */
+export const ownerWhatsapp = (phone: string, text: string, message: string | null, check = false) =>
+  rpc('server_agent_wa_inbound' as never, { p_phone: phone, p_text: text, p_check: check, p_message: message } as never, SR) as unknown as Promise<{ contact?: boolean; reply?: string | null }>;
+
 export async function handleWaIntake(o: WaIn): Promise<WaOut> {
   const uid = (await rpc('server_wa_sender', { p_from: o.from }, SR)) as unknown as string | null;
-  // REQ-1218 (7294): an owner on the Agent desk's WhatsApp list. Their words (anything that is not photos, a bug or a receipt) go to the agents.
-  const agents = (text: string, check: boolean) => rpc('server_agent_wa_inbound' as never, { p_phone: o.from, p_text: text, p_check: check, p_message: o.messageId || null } as never, SR) as unknown as Promise<{ contact?: boolean; reply?: string | null }>;
-  if ((await agents('', true)).contact) {
+  // REQ-1555: WhatsApp is connected and answers: private chats are the webhook's then, and the linked phone keeps a staff member's photos and reports
+  const connected = await whatsappAnswers();
+  if (connected && !o.check && o.files.length < 2 && !linkedPhoneTakes(o.text, o.files.length > 0)) return { staff: !!uid, reply: null };
+  // REQ-1218: an owner's words (anything that is not photos, a bug or a receipt) go to the agents
+  if (!connected && (await ownerWhatsapp(o.from, '', null, true)).contact) {
     if (o.check) return { staff: !!uid, owner: true, reply: null };
-    if (!uid || (!o.files.length && !parseIntake(o.text))) return { staff: !!uid, owner: true, reply: (await agents(o.text, false)).reply ?? null };
+    if (!uid || (!o.files.length && !parseIntake(o.text))) return { staff: !!uid, owner: true, reply: (await ownerWhatsapp(o.from, o.text, o.messageId || null)).reply ?? null };
   }
   if (!uid) return { staff: false, reply: null };
   if (o.check) return { staff: true, reply: null };
