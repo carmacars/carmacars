@@ -10,7 +10,10 @@ create function app.signing_chase(p_now timestamptz default now(), p_days intege
   language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; k record; v_sent timestamptz; v_ref text; n integer := 0; v_hour integer := extract(hour from p_now at time zone 'America/Toronto');
 begin
-  if v_hour < 9 or v_hour >= 20 then return 0; end if;
+  if v_hour < 9 or v_hour >= 20 then
+    update agent_escalations set status = 'cancelled', finished_at = now(), outcome = 'Not run by the evening: due again tomorrow' where source = 'routine' and source_ref like 'sign:%' and status = 'queued';
+    return 0;
+  end if;
   for r in
     select b.id as booking_id, b.booking_number, b.renter_id, b.return_at, a.id as agreement_id, a.agreement_number, a.opened_at, g.id as signer_id, g.signer_name, g.signer_email, g.user_id, g.link_sent_at
       from bookings b
@@ -25,7 +28,7 @@ begin
      order by a.opened_at
   loop
     begin
-      select greatest(r.link_sent_at, max(e.created_at)) into v_sent from app_events e where e.code = 'renter_agreement_ready' and e.entity_id = r.agreement_id;
+      select greatest(r.link_sent_at, max(e.created_at)) into v_sent from app_events e where e.code = 'renter_agreement_ready' and e.entity_id = r.agreement_id and e.payload ->> 'signer_id' = r.signer_id::text;   -- a driver's own link is not the renter's
       if v_sent is null then
         continue when exists (select 1 from app_events e where e.code = 'renter_agreement_ready' and e.payload ->> 'booking_id' = r.booking_id::text and e.created_at > p_now - interval '1 day');
         perform app.emit_event('renter_agreement_ready', 'rental_agreement', r.agreement_id,
@@ -37,10 +40,10 @@ begin
         n := n + 1;
         continue;
       end if;
-      v_ref := 'chase:r:' || r.renter_id || '@sign:' || r.booking_number || ':';
-      -- counted for the rental, not for one agreement: a new version does not start the follow-ups again within the week
+      v_ref := 'sign:r:' || r.renter_id || '@' || r.booking_number || ':';
+      -- counted for the days it is about, not for one agreement: a new version does not start the follow-ups again
       select count(*)::integer as c, max(e.created_at) as last_at into k from agent_escalations e
-       where e.source = 'routine' and starts_with(e.source_ref, v_ref) and e.status <> 'cancelled' and coalesce(e.outcome, '') not like 'Agents are paused%' and e.created_at > p_now - interval '28 days';
+       where e.source = 'routine' and starts_with(e.source_ref, v_ref) and e.status <> 'cancelled' and coalesce(e.outcome, '') not like 'Agents are paused%' and e.created_at >= coalesce((select max(bp.starts_at) from booking_periods bp where bp.booking_id = r.booking_id and bp.status <> 'cancelled' and bp.starts_at <= p_now), '-infinity');
       continue when k.c >= cardinality(p_days)
         or p_now < v_sent + make_interval(days => p_days[1])
         or k.last_at is not null and p_now < k.last_at + make_interval(days => p_days[k.c + 1] - p_days[k.c])
@@ -57,6 +60,14 @@ end $$;
 comment on function app.signing_chase(timestamptz, integer[]) is 'A car that is out with nothing signed for today: the link goes out, then customer service follows up (REQ-1565).';
 revoke all on function app.signing_chase(timestamptz, integer[]) from public, anon, authenticated;
 grant execute on function app.signing_chase(timestamptz, integer[]) to service_role;
+
+-- one item at a time for a person, this kind too
+do $$
+declare d text := pg_get_functiondef('app.agent_has_item(text[],timestamptz,timestamptz)'::regprocedure); a text := '^(call|chase|promise|wait):';
+begin
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '8025: app.agent_has_item does not hold the text once'; end if;
+  execute replace(d, a, '^(call|chase|promise|wait|sign):');
+end $$;
 
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
