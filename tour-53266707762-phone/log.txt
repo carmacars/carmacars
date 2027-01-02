@@ -84,3 +84,28 @@ field: signed in
 08:52:36 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
 08:52:48 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
 08:53:05 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
+renter: signed in
+08:53:48 renter-text 1/5 /trips
+08:53:51 renter-text 2/5 /trip/S-00001/chat
+08:53:53 renter-text 3/5 /chat
+08:53:56 renter-text 4/5 /trip/S-00001
+08:53:58 renter-text 5/5 /cars
+admin: signed in
+08:54:15 admin-text 1/5 /todo
+08:54:18 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+08:54:20 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+08:54:23 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+08:54:26 admin-text 5/5 /bookings
+renter: signed in
+08:54:50 renter-dark 1/5 /trips
+08:54:53 renter-dark 2/5 /trip/S-00001/chat
+08:54:55 renter-dark 3/5 /chat
+08:54:58 renter-dark 4/5 /trip/S-00001
+08:55:01 renter-dark 5/5 /cars
+admin: signed in
+08:55:17 admin-dark 1/5 /todo
+08:55:20 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+08:55:22 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+08:55:25 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+08:55:28 admin-dark 5/5 /bookings
+phone: 368 checks, 0 failed, 0 close(s), 0 screen(s) not reached
