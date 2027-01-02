@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 export const HEADLINES = {
   '1-home': 'Real cars, real prices, delivered',
-  '2-cars': 'Pick a car, a person sends your offer',
+  '2-cars': 'Pick a car, then get your offer',
   '3-car': 'See the real car and the full price',
   '4-request': 'Request a car with no payment',
   '5-delivery': 'Delivered to your door or the airport',

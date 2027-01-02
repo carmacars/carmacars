@@ -62,7 +62,7 @@ platform :android do
       meta = File.join(dir, 'en-CA')
       FileUtils.mkdir_p(File.join(meta, 'images'))
       FileUtils.cp_r(Dir[File.join(STORE, 'android/en-CA/*')], meta)
-      FileUtils.cp(File.join(STORE, 'android/play-icon-512.png'), File.join(meta, 'images/icon.png'))
+      FileUtils.cp(File.join(STORE, 'android/play-console-icon-512.png'), File.join(meta, 'images/icon.png'))
       FileUtils.cp(File.join(STORE, 'android/feature-graphic.png'), File.join(meta, 'images/featureGraphic.png'))
       upload_to_play_store(json_key_data: ENV['PLAY_SERVICE_ACCOUNT_JSON'], metadata_path: dir, skip_upload_aab: true, skip_upload_apk: true, skip_upload_screenshots: true, skip_upload_changelogs: true)
     end
