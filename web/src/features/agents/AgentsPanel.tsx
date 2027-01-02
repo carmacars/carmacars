@@ -48,6 +48,7 @@ function Ask({ roles, onDone }: { roles: AgentRole[]; onDone: () => void }) {
 
 function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOverview['admins']; onDone: () => void }) {
   const [name, setName] = useState(role.name);
+  const [shown, setShown] = useState(role.name_shown);
   const [user, setUser] = useState(role.user_id ?? '');
   const [enabled, setEnabled] = useState(role.enabled);
   const [note, setNote] = useState(role.note ?? '');
@@ -55,7 +56,7 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
   const save = async () => {
     setSay({ kind: 'busy', text: 'Saving...' });
-    const r = await post({ action: 'set_role', role: role.role, name, user, enabled, note, max: Number(max) });
+    const r = await post({ action: 'set_role', role: role.role, name, shown, user, enabled, note, max: Number(max) });
     if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not save.' });
     setSay({ kind: 'ok', text: 'Saved.' });
     onDone();
@@ -63,7 +64,8 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   return (
     <form className="ag-form" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid={`ag-setup-${role.role}`}>
       <div className="field"><label className="label" htmlFor={`ag-name-${role.role}`}>Name</label>
-        <input className="input" id={`ag-name-${role.role}`} value={name} maxLength={20} autoComplete="off" onChange={(e) => setName(e.target.value)} /></div>
+        <input className="input" id={`ag-name-${role.role}`} value={name} maxLength={20} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        <label className="row"><input type="checkbox" checked={shown} title="The agent signs with this name" onChange={(e) => setShown(e.target.checked)} /> <span>Customers see this name</span></label></div>
       <div className="field"><label className="label" htmlFor={`ag-u-${role.role}`}>Agent account (an Admin account with its own API key)</label>
         <select className="select" id={`ag-u-${role.role}`} value={user} onChange={(e) => setUser(e.target.value)}><option value="">None</option>{admins.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
       <div className="field"><label className="label" htmlFor={`ag-n-${role.role}`}>Extra instructions for this agent</label>

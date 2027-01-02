@@ -192,6 +192,9 @@ begin
   perform test.ok('REQ-1558: every made account is "Agent <name>, <job>"', (select bool_and(u.full_name = 'Agent ' || a.name || ', ' || a.job) from agent_roles a join users u on u.id = a.user_id where u.email like 'agent-%@agents.invalid'));
   perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira');
   perform test.ok('REQ-1558: a new name reaches the label and the account', (select a.label = 'Samira, ' || a.job and u.full_name = 'Agent ' || a.label from agent_roles a join users u on u.id = a.user_id where a.role = 'sales'));
+  perform test.ok('REQ-1558: customers hear a name only when an Admin says so', (select not bool_or(name_shown) from agent_roles));
+  perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira', true);
+  perform test.ok('REQ-1558: and then that agent''s only', (select bool_and(name_shown = (role = 'sales')) from agent_roles));
   perform test.throws('REQ-1558: two agents never share a name', format($q$ select public.server_agent_set_name(%L, 'fleet', 'samira') $q$, test.id('rq856_admin')), 'Another agent');
   update users set full_name = 'Zofia Probe' where id = test.id('rq6150_staff');
   perform test.throws('REQ-1558: nor the name of somebody on the team', format($q$ select public.server_agent_set_name(%L, 'fleet', 'Zofia') $q$, test.id('rq856_admin')), 'on the team');
@@ -575,8 +578,8 @@ update agent_roles set enabled = false where role not in ('cs', 'sales');
 
 -- a chat that waited 20 minutes for an answer, one that is answered, and a To do nobody took
 insert into chat_conversations (id, visitor_id, number, status, name, phone, email, last_message_at, created_at)
-values (test.id('ag1217_chat'), test.id('ag1217_v1'), 'LC-917201', 'waiting', 'Nora Wait', '416-555-1217', 'nora.wait@example.test', now() - interval '20 minutes', now() - interval '20 minutes'),  -- date-safe: relative to the list's own 7-day window
-       (test.id('ag1217_done'), test.id('ag1217_v2'), 'LC-917202', 'human', 'Omar Done', null, 'omar.done@example.test', now() - interval '20 minutes', now() - interval '25 minutes');      -- date-safe: same
+values (test.id('ag1217_chat'), test.id('ag1217_v1'), 'LC-917201', 'waiting', 'Claire Wait', '416-555-1217', 'nora.wait@example.test', now() - interval '20 minutes', now() - interval '20 minutes'),  -- date-safe: relative to the list's own 7-day window
+       (test.id('ag1217_done'), test.id('ag1217_v2'), 'LC-917202', 'human', 'Jack Done', null, 'omar.done@example.test', now() - interval '20 minutes', now() - interval '25 minutes');      -- date-safe: same
 insert into chat_messages (conversation_id, sender, body, at) values
   (test.id('ag1217_chat'), 'visitor', 'Can an 18 year old rent with the protection plan?', now() - interval '20 minutes'),  -- date-safe: a wait of 20 minutes
   (test.id('ag1217_done'), 'visitor', 'Hi, is the Civic free?', now() - interval '25 minutes'),                           -- date-safe: same
@@ -620,7 +623,7 @@ begin
   end loop;
 end $$;
 select test.eq('hand-back of a To do: the note is on that To do, no second To do',
-  (select (t.detail like '%(Customer service agent,%ag1217 needs the renter called.')::text || '/' || (e.task_id = t.id)::text
+  (select (t.detail like '%, Customer service agent,%ag1217 needs the renter called.')::text || '/' || (e.task_id = t.id)::text
      || '/' || (select count(*) from tasks x where x.task_type = 'agent_handback' and x.related_id = e.id)::text
      from agent_escalations e join tasks t on t.id = test.id('ag1217_task') where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text),
   'true/true/0');
@@ -1338,7 +1341,7 @@ select app.agent_wa_digest((date '2026-03-10' + time '21:30') at time zone 'Amer
 select test.eq('wa: one summary a day per owner, after 8 pm', (select count(*)::integer from agent_wa_outbox where ref like 'day:2026-03-10:%'), 1);
 -- 7835 (REQ-1449): each new kind of block once, not a list of items
 select test.eq('wa: the summary names each new kind of block and what happens now',
-  (select (o.body like '%New blocks:%') || '/' || (o.body like '%- Sales%') || '/' || (o.body !~ 'AG-[0-9]') from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'), 'true/true/true');
+  (select (o.body like '%New blocks:%') || '/' || (o.body like '%, Sales%') || '/' || (o.body !~ 'AG-[0-9]') from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'), 'true/true/true');
 select app.agent_wa_digest((date '2026-03-11' + time '20:30') at time zone 'America/Toronto');
 select test.ok('wa: the next day the same kinds are not told again',
   (select o.body like '%No new kind of block today.%' from agent_wa_outbox o where o.ref like 'day:2026-03-11:%'));

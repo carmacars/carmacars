@@ -49,6 +49,7 @@ function Ask({ roles, onDone }: { roles: AgentRole[]; onDone: () => void }) {
 function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOverview['admins']; onDone: () => void }) {
   const { agent } = useOps();
   const [name, setName] = useState(role.name);
+  const [shown, setShown] = useState(role.name_shown);
   const [user, setUser] = useState(role.user_id ?? '');
   const [enabled, setEnabled] = useState(role.enabled);
   const [note, setNote] = useState(role.note ?? '');
@@ -56,7 +57,7 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
   const save = async () => {
     setSay({ kind: 'busy', text: 'Saving...' });
-    const r = await agent({ action: 'set_role', role: role.role, name, user, enabled, note, max: Number(max) });
+    const r = await agent({ action: 'set_role', role: role.role, name, shown, user, enabled, note, max: Number(max) });
     if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not save.' });
     setSay({ kind: 'ok', text: 'Saved.' });
     onDone();
@@ -65,6 +66,7 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   return (
     <View testID={`ag-setup-${role.role}`} style={{ marginTop: space.sm }}>
       <Field label="Name" value={name} maxLength={20} onChangeText={setName} />
+      <Check label="Customers see this name" on={shown} onChange={setShown} />
       <Pick label="Agent account (an Admin account with its own API key)" value={user} options={[['', 'None'], ...admins.map((a) => [a.id, a.name] as [string, string])]} onChange={setUser} />
       <Field label="Extra instructions for this agent" value={note} maxLength={2000} multiline onChangeText={setNote} />
       <Field label="Runs an hour at most" value={max} keyboardType="number-pad" onChangeText={setMax} />

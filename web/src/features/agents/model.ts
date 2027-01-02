@@ -7,7 +7,7 @@ export interface AgentItem {
   actions: AgentAction[]; action_count: number;
 }
 export interface AgentRole {
-  role: string; label: string; name: string; job: string; enabled: boolean; user_id: string | null; agent: string | null; note: string | null; max_per_hour: number;
+  role: string; label: string; name: string; name_shown: boolean; job: string; enabled: boolean; user_id: string | null; agent: string | null; note: string | null; max_per_hour: number;
   academy: { path: string; sections: number; passed: number }; queued: number; running: number; done_7d: number; handed_back_7d: number; failed_7d: number; last_seen: string | null;
 }
 /** REQ-1218 (7294): an owner the agents report to and take requests from on WhatsApp. */

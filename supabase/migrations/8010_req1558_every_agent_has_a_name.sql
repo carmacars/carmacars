@@ -3,6 +3,7 @@
 -- 1. A name for each of the seven agents. It is kept once, in agent_roles.name; the label and the name of the agent's account follow it, so every
 --    screen that shows an agent shows its name and its job. The account's name still begins with "Agent": that word is how the office runner
 --    tells an agent's message from a person's (office-agent/plain-words.mjs, NOT_A_PERSON).
+--    name_shown: customers hear a name only after the Admin ticks it (the owner, Jan 1, 9:04 pm: "send the name suggestions to the WhatsApp chat. Let the guys decide as well").
 -- 2. The General Admin and the field agent may send an answer. Everything else they may do stays as it was, and the message limits hold for them too.
 
 create or replace function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -32,36 +33,39 @@ begin
 end $$;
 revoke all on function app.agent_role_named() from public, anon, authenticated;
 grant execute on function app.agent_role_named() to service_role;
-create function app.agent_set_name(p_admin uuid, p_role text, p_name text) returns jsonb language plpgsql security definer set search_path = public, app, pg_temp as $$
+create function app.agent_set_name(p_admin uuid, p_role text, p_name text, p_shown boolean default null) returns jsonb language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v text := btrim(coalesce(p_name, ''));
 begin
   perform app.assert_admin(p_admin);
   if v !~ '^[[:alpha:]][[:alpha:]''-]{1,19}$' then raise exception 'An agent''s name is one word of 2 to 20 letters' using errcode = '22023'; end if;
   -- saving the card with the same name changes nothing, also when somebody of that name joined the team since
-  if exists (select 1 from agent_roles where role = p_role and name = v) then return jsonb_build_object('ok', true); end if;
+  if exists (select 1 from agent_roles where role = p_role and name = v) then
+    update agent_roles set name_shown = p_shown, updated_at = now(), updated_by = p_admin where role = p_role and name_shown is distinct from coalesce(p_shown, name_shown);
+    return jsonb_build_object('ok', true);
+  end if;
   if exists (select 1 from agent_roles where lower(name) = lower(v) and role <> p_role) then raise exception 'Another agent has the name %', v using errcode = '22023'; end if;
   if exists (select 1 from users u where u.status = 'active' and lower(split_part(btrim(u.full_name), ' ', 1)) = lower(v) and lower(u.email) not like '%@agents.invalid'
                 and exists (select 1 from user_roles ur where ur.user_id = u.id and ur.role::text in ('admin', 'va', 'field'))) then
     raise exception 'Somebody on the team has the name %: choose another, so nobody takes the agent for them', v using errcode = '22023';
   end if;
-  update agent_roles set name = v, updated_at = now(), updated_by = p_admin where role = p_role;
+  update agent_roles set name = v, name_shown = coalesce(p_shown, name_shown), updated_at = now(), updated_by = p_admin where role = p_role;
   if not found then raise exception 'Unknown agent' using errcode = 'P0002'; end if;
   return jsonb_build_object('ok', true);
 end $$;
-revoke all on function app.agent_set_name(uuid, text, text) from public, anon, authenticated;
-grant execute on function app.agent_set_name(uuid, text, text) to service_role;
-create function public.server_agent_set_name(p_admin uuid, p_role text, p_name text) returns jsonb language sql security definer set search_path = public, app, pg_temp as $$ select app.agent_set_name(p_admin, p_role, p_name) $$;
-revoke all on function public.server_agent_set_name(uuid, text, text) from public, anon, authenticated;
-grant execute on function public.server_agent_set_name(uuid, text, text) to service_role;
+revoke all on function app.agent_set_name(uuid, text, text, boolean) from public, anon, authenticated;
+grant execute on function app.agent_set_name(uuid, text, text, boolean) to service_role;
+create function public.server_agent_set_name(p_admin uuid, p_role text, p_name text, p_shown boolean default null) returns jsonb language sql security definer set search_path = public, app, pg_temp as $$ select app.agent_set_name(p_admin, p_role, p_name, p_shown) $$;
+revoke all on function public.server_agent_set_name(uuid, text, text, boolean) from public, anon, authenticated;
+grant execute on function public.server_agent_set_name(uuid, text, text, boolean) to service_role;
 
 select pg_temp.patch_fn(pg_temp.layer('agent_overview%', $o$'number', e.number, 'role', e.role, 'source', e.source$o$), $o$'number', e.number, 'role', e.role, 'source', e.source$o$,
   $n$'number', e.number, 'role', e.role, 'agent', (select r.label from agent_roles r where r.role = e.role), 'source', e.source$n$);
 -- the desk reads the name to change it; the runner is told it with each item
 select pg_temp.patch_fn(pg_temp.layer('agent_overview%', $o$jsonb_build_object('role', r.role, 'label', r.label, 'enabled'$o$), $o$jsonb_build_object('role', r.role, 'label', r.label, 'enabled'$o$,
-  $n$jsonb_build_object('role', r.role, 'label', r.label, 'name', r.name, 'job', r.job, 'enabled'$n$);
+  $n$jsonb_build_object('role', r.role, 'label', r.label, 'name', r.name, 'name_shown', r.name_shown, 'job', r.job, 'enabled'$n$);
 select pg_temp.patch_fn(pg_temp.layer('agent_op%', $o$'label', r.label, 'note', r.note,
       'item', $o$), $o$'label', r.label, 'note', r.note,
-      'item', $o$, $n$'label', r.label, 'name', r.name, 'note', r.note,
+      'item', $o$, $n$'label', r.label, 'name', case when r.name_shown then r.name end, 'note', r.note,
       'item', $n$);
 
 -- 2. an answer from every agent ---------------------------------------------------------------------------------------------------------------
@@ -72,15 +76,16 @@ select pg_temp.patch_fn(pg_temp.layer('agent_guard%', $o$p_tool not in ('assign_
 
 -- 3. the names themselves, last: this file holds agent_roles only from here to its end (REQ-1059) -------------------------------------------------
 update users u set full_name = left('Agent ' || n.name || ', ' || r.label, 80)
-  from agent_roles r join (values ('cs', 'Leyla'), ('sales', 'Maryam'), ('fleet', 'Omar'), ('finance', 'Nora'), ('growth', 'Zara'), ('admin', 'Adam'), ('field', 'Rami')) n(role, name) on n.role = r.role
+  from agent_roles r join (values ('cs', 'Maya'), ('sales', 'Leo'), ('fleet', 'Jack'), ('finance', 'Claire'), ('growth', 'Zoe'), ('admin', 'Ben'), ('field', 'Luke')) n(role, name) on n.role = r.role
  where u.id = r.user_id and lower(u.email) like 'agent-%@agents.invalid';
-alter table agent_roles add column name text, add column job text;
+alter table agent_roles add column name text, add column job text, add column name_shown boolean not null default false;
 alter table agent_roles
-  alter column name type text using case role when 'cs' then 'Leyla' when 'sales' then 'Maryam' when 'fleet' then 'Omar' when 'finance' then 'Nora' when 'growth' then 'Zara' when 'admin' then 'Adam' when 'field' then 'Rami' end,
+  alter column name type text using case role when 'cs' then 'Maya' when 'sales' then 'Leo' when 'fleet' then 'Jack' when 'finance' then 'Claire' when 'growth' then 'Zoe' when 'admin' then 'Ben' when 'field' then 'Luke' end,
   alter column job type text using label,
-  alter column label type text using coalesce(case role when 'cs' then 'Leyla' when 'sales' then 'Maryam' when 'fleet' then 'Omar' when 'finance' then 'Nora' when 'growth' then 'Zara' when 'admin' then 'Adam' when 'field' then 'Rami' end || ', ', '') || label;
+  alter column label type text using coalesce(case role when 'cs' then 'Maya' when 'sales' then 'Leo' when 'fleet' then 'Jack' when 'finance' then 'Claire' when 'growth' then 'Zoe' when 'admin' then 'Ben' when 'field' then 'Luke' end || ', ', '') || label;
 alter table agent_roles add constraint agent_roles_name_check check (name ~ '^[[:alpha:]][[:alpha:]''-]{1,19}$');
 create unique index agent_roles_name_key on agent_roles (lower(name));
 comment on column agent_roles.name is 'REQ-1558: the agent''s own name. label and the name of its account are made from it.';
+comment on column agent_roles.name_shown is 'REQ-1558: the agent signs with its name and says it to customers.';
 comment on column agent_roles.job is 'REQ-1558: what the agent does, as staff read it (the label before the names).';
 create trigger agent_roles_named before insert or update of name, job, label, user_id on agent_roles for each row execute function app.agent_role_named();

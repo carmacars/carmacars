@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       case 'review_wrong': await agentReview((await assertAdmin()).id, str(b.id, 40)); return NextResponse.json({ ok: true }, { headers: H });
       case 'set_role':
         await agentSetRole(user.id, str(b.role, 20), str(b.user, 40) || null, b.enabled === true, str(b.note, 2000) || null, Math.min(Math.max(Number(b.max) || 12, 1), 120));
-        if (b.name !== undefined) await agentSetName(user.id, str(b.role, 20), str(b.name, 20));   // REQ-1558
+        if (b.name !== undefined) await agentSetName(user.id, str(b.role, 20), str(b.name, 20), b.shown === true);   // REQ-1558
         return NextResponse.json({ ok: true }, { headers: H });
       case 'wa_contact':
         await agentWaContactSave(user.id, str(b.id, 40) ? { id: str(b.id, 40), active: b.active === true } : { name: str(b.name, 80), phone: str(b.phone, 30) });
