@@ -44,28 +44,7 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
         ) : <p className="small">Nothing to show yet.</p>}
       </Card>
 
-      <Card title={`Fix library (${s.playbooks.length})`} id="playbooks" testId="self-heal-playbooks"
-        aside={<span className="small muted">The best success rate runs first</span>}>
-        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Fix library">
-          <table className="adm-table adm-table--dense adm-table--cards sh2__table" role="table">
-            <thead><tr><th scope="col">Fix</th><th scope="col">When</th><th scope="col">Does</th><th scope="col" className="num">Fixed</th><th scope="col" className="num">Failed</th><th scope="col">On</th></tr></thead>
-            <tbody>{s.playbooks.map((p) => {
-              const rate = successRate(p);
-              return (
-                <tr key={p.id} data-testid={`playbook-${p.key}`} data-enabled={p.enabled}>
-                  <td data-label="Fix"><b>{p.title}</b>{p.learned_from && <span className="adm-sub">{plain(p.learned_from)}</span>}{p.disabled_reason && <span className="adm-sub adm-late">{p.disabled_reason}</span>}</td>
-                  <td data-label="When"><span className="adm-pill">{SOURCE_WORDS[p.source]}</span>{(p.match_key || p.match_pattern || p.match_state) && <span className="adm-sub sh2__sig">{[p.match_key, p.match_pattern, p.match_state].filter(Boolean).join(' · ')}</span>}</td>
-                  <td data-label="Does">{p.action_label}{p.action_kind === 'server' && <span className="adm-sub">on the server</span>}</td>
-                  <td data-label="Fixed" className="num">{p.successes}{rate !== null && <span className="adm-sub">{rate}%</span>}</td>
-                  <td data-label="Failed" className="num">{p.failures}</td>
-                  <td data-label="On" className="sh2__toggle">{readOnly ? (p.enabled ? 'On' : 'Off') : (
-                    <Act ops action="heal_playbook_toggle" payload={{ id: p.id, enabled: !p.enabled }} label={p.enabled ? 'Switch off' : 'Switch on'}
-                      variant={p.enabled ? 'quiet' : 'ghost'} done={p.enabled ? 'Switched off.' : 'Switched on.'} refresh={['/admin/self-healing']} testId={`playbook-toggle-${p.key}`} />)}</td>
-                </tr>);
-            })}</tbody>
-          </table>
-        </div>
-      </Card>
+      <FixLibrary playbooks={s.playbooks} title={`Fix library (${s.playbooks.length})`} readOnly={readOnly} />
 
       {s.server && <Card title="The server" id="server" testId="self-heal-server">
         {s.server.reported_at ? (
@@ -77,6 +56,34 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
           <li key={r.id}><span className="sh2__when">{t(r.created_at)}</span><span>{s.actions.find((a) => a.key === r.action)?.label ?? r.action}: {r.status === 'done' ? 'done' : r.status === 'pending' || r.status === 'claimed' ? 'waiting' : 'failed'}{r.result ? ` (${r.result})` : ''}</span></li>))}</ul>}
       </Card>}
     </div>
+  );
+}
+
+/** The fixes the site runs by itself; one alone when an alert is about it (?fix=, REQ-1529). */
+export function FixLibrary({ playbooks, title, readOnly = false }: { playbooks: HealStatus['playbooks']; title: string; readOnly?: boolean }) {
+  return (
+    <Card title={title} id="playbooks" testId="self-heal-playbooks"
+      aside={<span className="small muted">The best success rate runs first</span>}>
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Fix library">
+        <table className="adm-table adm-table--dense adm-table--cards sh2__table" role="table">
+          <thead><tr><th scope="col">Fix</th><th scope="col">When</th><th scope="col">Does</th><th scope="col" className="num">Fixed</th><th scope="col" className="num">Failed</th><th scope="col">On</th></tr></thead>
+          <tbody>{playbooks.map((p) => {
+            const rate = successRate(p);
+            return (
+              <tr key={p.id} data-testid={`playbook-${p.key}`} data-enabled={p.enabled}>
+                <td data-label="Fix"><b>{p.title}</b>{p.learned_from && <span className="adm-sub">{plain(p.learned_from)}</span>}{p.disabled_reason && <span className="adm-sub adm-late">{p.disabled_reason}</span>}</td>
+                <td data-label="When"><span className="adm-pill">{SOURCE_WORDS[p.source]}</span>{(p.match_key || p.match_pattern || p.match_state) && <span className="adm-sub sh2__sig">{[p.match_key, p.match_pattern, p.match_state].filter(Boolean).join(' · ')}</span>}</td>
+                <td data-label="Does">{p.action_label}{p.action_kind === 'server' && <span className="adm-sub">on the server</span>}</td>
+                <td data-label="Fixed" className="num">{p.successes}{rate !== null && <span className="adm-sub">{rate}%</span>}</td>
+                <td data-label="Failed" className="num">{p.failures}</td>
+                <td data-label="On" className="sh2__toggle">{readOnly ? (p.enabled ? 'On' : 'Off') : (
+                  <Act ops action="heal_playbook_toggle" payload={{ id: p.id, enabled: !p.enabled }} label={p.enabled ? 'Switch off' : 'Switch on'}
+                    variant={p.enabled ? 'quiet' : 'ghost'} done={p.enabled ? 'Switched off.' : 'Switched on.'} refresh={['/admin/self-healing']} testId={`playbook-toggle-${p.key}`} />)}</td>
+              </tr>);
+          })}</tbody>
+        </table>
+      </div>
+    </Card>
   );
 }
 
