@@ -17546,3 +17546,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
 - Done when: live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1560 A full-screen page opens when a person is needed (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 2 2027 01:51 UTC (the owner)
+- Owner: "The app notifications for when a human is needed shouldn't be like the small pop-up on the top. It should be like a full screen pop-up for admin and for any relevant staff whenever a human is needed."
+- Rule (8012): a question an agent asks a person (agent_questions, REQ-1559) opens over the whole screen for every Admin and for the staff it is for: who it is about, what happened, what the agent recommends, two to four answers to tap, room to type another, and a button to the exact record. Only a question that truly needs a person is one; an ordinary To do, alert or finished task never opens it.
+- Rule: it stays until somebody answers or this person puts it off (30 minutes, 2 hours, tomorrow 8 am). Putting off hides it for that person only, and it comes back at the latest when the answer is needed. The first answer counts: it closes for everybody else, and a later tap says who answered.
+- Rule: it never wipes out something being typed and never covers a call: then one line waits at the bottom and the page opens when the person is done. Opening the record puts it in that line too.
+- Rule: money out is never an answer button, only a link to its To do. Staff never see a question about prices, an owner's money or an owner matter.
+- Where: the website and the installed app versions get it at once (a tapped alert opens the full page). With the next app version it also opens by itself while the app is open, and on an iPhone the alert breaks through Focus (time-sensitive). Apple and Google let no app like this fill a locked screen by itself: on a locked phone the strongest allowed form is a time-sensitive or high-priority alert whose tap opens the page.
+- Done when: a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.
+- Test: supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/ask/ask.test.ts folded into an existing unit file
+- Proof: none yet
