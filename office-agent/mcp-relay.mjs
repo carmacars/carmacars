@@ -291,14 +291,14 @@ function wrong(body, rec, state, { owner = false, text = true, sms = false } = {
   // REQ-1524: a person gave the exact words: no others go, and what only a person can know (a new time, another car) is not held to the record. They chose how long it is, too.
   const given = givenWords(body, rec.words);
   if (given === 'other') return NOT_THE_WORDS;
-  if (given === 'given') return (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body) ?? rec.turn ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text, length: false })
+  if (given === 'given') return (rec.after ? null : personHasThem(rec.items, Date.now())) ?? carTalk(body) ?? rec.turn ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text, length: false })
     ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext));
   const urgent = urgentNow(body, rec.items, { ...rec, sms });
   // once in a run: when nothing fits them, the second try goes
   const no = owner || rec.carOwner || state.deadEnd ? null : deadEnd(body, process.env.CARMA_CARS, rec.asked);
   if (no) { state.deadEnd = true; return no; }
   if (rec.noDebt && /\b(?:you (?:still )?owe|owing|outstanding|unpaid|overdue|past due|still (?:due|open|to pay)|remaining balance)\b/i.test(body)) return 'The record says that nobody asks this person for money now. Leave the money out.';
-  return (owner ? null : (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body)) ?? (owner || urgent ? null : rec.turn) ?? (rec.carOwner ? rentalPitch(body, rec.asked) : null) ?? (urgent ? null : saidBefore(body, rec.items)) ?? emptyPromise(body, state.offered) ?? (state.promised ?? process.env.CARMA_PROMISED ? promisesAgain(body) : null) ?? (owner || rec.carOwner ? null : falseConfirmed(body, rec.held)) ?? (owner ? null : noContext(body, rec.fleet) ?? badSwitch(body, rec))
+  return (owner ? null : (rec.after ? null : personHasThem(rec.items, Date.now())) ?? carTalk(body)) ?? (owner || urgent ? null : rec.turn) ?? (rec.carOwner ? rentalPitch(body, rec.asked) : null) ?? (urgent ? null : saidBefore(body, rec.items)) ?? emptyPromise(body, state.offered) ?? (state.promised ?? process.env.CARMA_PROMISED ? promisesAgain(body) : null) ?? (owner || rec.carOwner ? null : falseConfirmed(body, rec.held)) ?? (owner ? null : noContext(body, rec.fleet) ?? badSwitch(body, rec))
     ?? (owner ? null : carNotBack(body, rec.out)) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
     ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext) ?? differs(body, { bookings: rec.bookings, cents: withParts(body, rec), deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
 }

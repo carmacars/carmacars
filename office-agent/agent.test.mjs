@@ -894,23 +894,23 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
   assert.match(src, /prompt\(n\.item, role, n\.cars, n\.knowledge\), dir, n\.cars\b/);
 });
 
-test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
+test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 2 minutes', async () => {
   const { personHasThem } = await import('./plain-words.mjs');
   const now = Date.parse('2031-12-31T21:58:00Z'), at = (min, dir, body, by) => ({ at: new Date(now - min * 60_000).toISOString(), dir, channel: 'sms', body, by });
   const staff = at(4, 'out', 'You can bring the car at 5:30.', 'Staff (typed in Quo)');
   assert.match(personHasThem([staff, at(3, 'in', 'Ok')], now), /What they said stands/);
   assert.equal(personHasThem([at(4, 'out', 'Your return is 4:30.', 'Agent Customer service'), at(4, 'out', 'Hey! Thanks', 'CarmaCars (automatic)')], now), null, 'our own agents and the line are no person');
-  assert.equal(personHasThem([at(60, 'out', 'See you then.', 'Sam (typed in Quo)'), at(40, 'in', 'Where do I park?')], now), null, 'an open question of 30 minutes');
+  assert.equal(personHasThem([at(60, 'out', 'See you then.', 'Sam (typed in Quo)'), at(40, 'in', 'Where do I park?')], now), null, 'an open question');
   assert.match(personHasThem([at(60, 'out', 'See you then.', 'Sam'), at(40, 'in', 'Thanks!')], now), /stands/);
   assert.equal(personHasThem([at(130, 'out', 'See you then.', 'Sam')], now), null);
   // REQ-1524 (Jan 1 2027): a call that nobody answered is no conversation
   for (const body of ['Missed call', 'Call', 'Call, 0 min']) assert.equal(personHasThem([{ ...at(10, 'out', body, 'Sam'), channel: 'call' }], now), null, body);
   assert.match(personHasThem([{ ...at(10, 'out', 'Call, 2 min', 'Sam'), channel: 'call' }], now), /stands/);
-  // REQ-1524: the next renter waits for the car today: 5 minutes
+  // REQ-1571: whoever wrote or called last is answered after 2 minutes
   const late = [at(12, 'out', 'We need the car back before 11:30', 'Sam'), at(8, 'in', 'I am not close enough')];
-  assert.match(personHasThem(late, now), /stands/);
-  assert.equal(personHasThem(late, now, { waits: true }), null);
-  assert.match(personHasThem([late[0], at(3, 'in', 'I am not close enough')], now, { waits: true }), /stands/);
+  assert.equal(personHasThem(late, now), null);
+  assert.match(personHasThem([late[0], at(1, 'in', 'I am not close enough')], now), /stands/);
+  assert.equal(personHasThem([late[0], { ...at(5, 'in', 'Missed call'), channel: 'call' }], now), null);
 });
 
 test('REQ-1506: no message tells a renter to stop driving or calls a brake problem safe', async () => {

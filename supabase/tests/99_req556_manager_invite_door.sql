@@ -2028,8 +2028,8 @@ select test.ok('REQ-1505: in the list of calls and texts too', (app.comms_list(j
 select pg_temp.ps_text('in', 'Ok', '2031-12-31 16:55');
 select test.ok('REQ-1505: after a person answered, agents stay out', app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 16:58')));
 select pg_temp.ps_text('in', 'Which spot do I park at?', '2031-12-31 17:00');
-select test.ok('REQ-1505: also for a newer question, for 30 minutes', app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 17:20')));
-select test.ok('REQ-1505: then the question may be answered', not app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 17:35')));
+select test.ok('REQ-1571: a newer question waits 2 minutes', app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 17:01')));
+select test.ok('REQ-1571: then who wrote last is answered', not app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 17:05')));
 select test.ok('REQ-1505: and after two hours', not app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 19:00')));
 select test.eq('REQ-1507: the agreed time is on the booking', app.agreed_return(test.id('booking:PS-1500')), pg_temp.ps_at('2031-12-31 17:30'));
 select test.eq('REQ-1507: those minutes are not late', app.agreed_minutes(test.id('booking:PS-1500')), 60);
@@ -2115,16 +2115,8 @@ delete from phone_outbox where to_number = '+14165551500';
 insert into phone_activity (thread_id, kind, direction, quo_id, body, started_at) values
   (test.id('ps1500_n'), 'text', 'in', 'ps1524in', 'I am not close enough to bring it by then', now() - interval '6 minutes');
 update phone_activity set started_at = now() - interval '9 minutes' where quo_id = 'ps1500now';
-select test.ok('REQ-1524: no car waits: 30 minutes', app.person_has_them('+14165551501'));
-create function pg_temp.ps_waits() returns boolean language plpgsql as $$
-declare v boolean;
-begin
-  create or replace function app.car_waits_now(p_number text, p_now timestamptz default now()) returns boolean language sql stable as 'select true';
-  v := app.person_has_them('+14165551501');
-  raise exception '%', v;
-exception when raise_exception then return sqlerrm::boolean;   -- the stand-in is undone here
-end $$;
-select test.ok('REQ-1524: a car that somebody waits for: 5 minutes', not pg_temp.ps_waits());
+select test.ok('REQ-1571: the renter who wrote last is answered', not app.person_has_them('+14165551501'));
+delete from phone_activity where quo_id = 'ps1524in';
 -- REQ-1524 (7947): a task a person gives after that staff text is the newest word of a person; an older task is not
 update renters set mobile = '+14165551501' where id = test.id('renter:ps1500');
 create function pg_temp.ps_over() returns void language sql as $$
@@ -2858,20 +2850,20 @@ begin
   perform pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'hand_back', 'summary', 'An agent already texted this number in the last 24 hours, so nothing was sent.'));
   perform test.eq('with nobody waiting it rests 12 hours as before', pg_temp.nrest(v), 'queued 720');
 end $$;
-select pg_temp.nt('f', 'in', 12, 'And is the deposit back?');
+select pg_temp.nt('f', 'in', 1, 'And is the deposit back?');
 insert into phone_outbox (thread_id, to_number, body, kind, renter_id, status, sent_by, created_at) select id, number, 'See you at five.', 'staff', renter_id, 'sent', test.id('nm1464_admin'), now() - interval '20 minutes' from phone_threads where id = test.id('nm1464_tf');   -- date-safe: a wait
 do $$
 declare v uuid := pg_temp.nitem('f');
 begin
   perform pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'hand_back', 'summary', 'A person on our team wrote to them or spoke with them. What they said stands.'));
-  perform test.eq('a person wrote before their question: until 31 minutes after it, not 130', pg_temp.nrest(v), 'queued 19');
+  perform test.eq('a person wrote before their question: REQ-1571: 3 minutes after it', pg_temp.nrest(v), 'queued 2');
 end $$;
 do $$
 declare v uuid := pg_temp.nitem('f'); r jsonb;
 begin
   update agent_escalations set waits = 2 where id = v;
   r := pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'done', 'customer', 'not_answered', 'summary', 'A person of ours has them.'));
-  perform test.eq('a run that leaves them to a person of ours comes back when that time is over, and is not counted', pg_temp.nrest(v) || ', tries ' || (select waits from agent_escalations where id = v), 'queued 19, tries 2');
+  perform test.eq('a run that leaves them to a person of ours comes back when that time is over, and is not counted', pg_temp.nrest(v) || ', tries ' || (select waits from agent_escalations where id = v), 'queued 2, tries 2');
 end $$;
 select pg_temp.nt('g', 'in', 10, 'Where do I pick it up?');
 do $$

@@ -162,17 +162,16 @@ export function notYourTurn(items, now = Date.now(), { waits = false } = {}) {
 }
 
 /** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
- *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door).
- *  waits: the next renter waits for this car today: 5 minutes (REQ-1524, 7943). A call counts only when somebody spoke (Jan 1 2027: a call of
+ *  hours; REQ-1571 (Jan 2 2027): a newer question or call of the customer opens it after 2 minutes (8062 holds the same at the door). A call counts only when somebody spoke (Jan 1 2027: a call of
  *  3 seconds that nobody answered held an agent back for two hours); the door of the texts also counts one of 10 seconds or more. */
 const NOT_A_PERSON = /^(?:agent\b|assistant\b|carmacars\b)/i;
 /** Their words that ask nothing: an ok or a thank you after what the person said. */
 const DONE_TALKING = /^\W*(?:(?:ok(?:ay)?|k|yes|sure|thanks?|thank you|thx|ty|no problem|np|great|perfect|cool|got it|sounds good|you too|bye|so much)\b\W*)+$/i;
-export function personHasThem(items, now = Date.now(), { waits = false } = {}) {
+export function personHasThem(items, now = Date.now()) {
   const at = (i) => Date.parse(i.at) || 0;
   const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && (i.channel !== 'call' || spoke(i)) && at(i) <= now).map(at));
   if (!last || now - last >= 2 * 3_600_000) return null;
-  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= (waits ? 5 : 30) * 60_000 && !DONE_TALKING.test(tidy(i.body)));
+  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 2 * 60_000 && (i.channel === 'call' || !DONE_TALKING.test(tidy(i.body))));
   return open ? null : 'A person on our team wrote to them or spoke with them. What they said stands: send nothing, and never correct or overrule it (REQ-1505). A safety worry goes in your hand-back, not to the customer.';
 }
 

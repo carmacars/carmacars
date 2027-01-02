@@ -18141,3 +18141,11 @@ Widened the same day (not built yet; waits for the usage reset):
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: live, a hand-over to an agent gets a message out within minutes, the hand-over list has no retired agent, the log no longer says the hourly limit holds follow-ups, an Admin's question page shows no field question that was not passed up, and the same is built on every Almash brand with agents.
 - Live check: sql select count(*) = 0 from agent_roles r join users u on u.id = r.user_id where r.gone_to is not null and u.status = 'active'
+
+### REQ-1571 Whoever contacted us last is always answered (Jan 2 2027)
+- Owner's words (2:33 pm): "the agents aren't responding to this guy either. And there's many missed calls that aren't getting responded to, and there's many messages that just are not getting responded to, and live chats ... You have to fix this ASAP."
+- Rule: a text that asks something, or a call we missed, that came after our last word is answered by an agent after 2 minutes, also when a person of ours wrote in the last two hours. STOP, unsubscribes, only-a-person-writes, quiet hours and follow-up limits stay. A fact that is missing is asked of the customer.
+- Proof: supabase/migrations/8062_req1571_who_came_last_is_answered.sql; web/src/features/api-access/plain-words.mjs
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1571); office-agent/agent.test.mjs
+- Done when: live, no customer whose text or missed call is newer than our last message waits more than 15 minutes, on every Almash brand with agents too.
+- Live check: sql select pg_get_functiondef('app.person_has_them(text,timestamptz)'::regprocedure) like '%interval ''2 minutes''%'
