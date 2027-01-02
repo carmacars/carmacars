@@ -893,3 +893,26 @@ select test.mk_renter('mf_o9'), test.mk_vehicle('car_mf_o9', 'mf_owner'), test.m
 select test.mf_open('MF-O9', 'mf_o9', 'on_rent');
 select app.insurer_car_driven_set(test.id('mf_cs'), test.id('booking:MF-O9'), jsonb_build_object('vehicle_id', test.id('vehicle:car_mf_o9b')));
 select test.eq('REQ-1476: an insurance car put right from the pickup on is no switch', (select (b.vehicle_id = test.id('vehicle:car_mf_o9b')) || ':' || (select count(*) from booking_vehicle_swaps s where s.booking_id = b.id) from bookings b where b.booking_number = 'MF-O9'), 'true:0');
+
+-- REQ-1529 (8002): marketing goes to people only, and a planned hold is not counted as slow
+insert into email_senders (pattern, name, kind) values ('mp-office.example', 'Mp Office', 'service');
+select test.mk_renter('mp_worker');
+update renters set email = 'mia@mp-office.example' where id = test.id('renter:mp_worker');
+select test.mk_booking('MP-1', 'mf_car', 'mp_worker', '2030-04-04 10:00', '2030-04-06 10:00', 'closed');
+select test.eq('REQ-1529: an office, a payment notice, a no-reply and our own mailbox are no customers; a person, and a renter at that office, are',
+  (select string_agg(app.not_a_customer_mailbox(x)::text, ',' order by o) from unnest(array['desk@mp-office.example', '010d01a267c91109-a090f5c9-5756-4099-8d7a-077649c6d6b3@mail.payments.interac.ca',
+    'no-reply@shop.example', 'rent@carmacars.ca', 'hg_amy@example.test', 'MIA@mp-office.example']) with ordinality u(x, o)), 'true,true,true,true,false,false');
+select test.ok('REQ-1529: no campaign picks an office mailbox', not app.marketing_can_email('desk@mp-office.example'));
+insert into notification_outbox (code, audience, category, to_address, payload, priority, dedupe_key, send_after) values
+  ('marketing_weekly', 'renter', 'marketing', 'desk@mp-office.example', '{"mp":1}', 5, 'mp-1', now() - interval '1 minute'), ('marketing_weekly', 'renter', 'marketing', 'mp_person@example.test', '{"mp":2}', 5, 'mp-2', now());
+select test.eq('REQ-1529: one written for an office is not sent, a person''s is',
+  (select string_agg(status, ',' order by payload ->> 'mp') from notification_outbox where payload ? 'mp'), 'suppressed,queued');
+update notification_outbox set status = 'delayed', status_reason = 'outside the marketing hours', send_after = now() + interval '10 hours' where payload ->> 'mp' = '2';
+update notification_outbox set status = 'sent', sent_at = now() + interval '10 hours 2 seconds' where payload ->> 'mp' = '2';
+insert into notification_outbox (code, audience, category, to_address, payload, priority, dedupe_key, send_after) values ('marketing_weekly', 'renter', 'marketing', 'mp_late@example.test', '{"mp":3}', 5, 'mp-3', now());
+update notification_outbox set status = 'delayed', status_reason = 'the email provider''s daily limit', send_after = now() + interval '1 hour' where payload ->> 'mp' = '3';
+-- an hour later the provider takes mail again, but the day's marketing hours are over: 10 more hours, on purpose
+update notification_outbox set status = 'delayed', status_reason = 'outside the marketing hours', send_after = now() + interval '11 hours' where payload ->> 'mp' = '3';
+update notification_outbox set status = 'sent', sent_at = now() + interval '11 hours' where payload ->> 'mp' = '3';
+select test.eq('REQ-1529: held until the marketing hours is not slow, an hour held by the provider before that is',
+  (select string_agg(round(send_ms / 1000.0)::text, ',' order by payload ->> 'mp') from notification_outbox where payload ->> 'mp' in ('2', '3')), '2,3600');
