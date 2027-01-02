@@ -578,8 +578,8 @@ update agent_roles set enabled = false where role not in ('cs', 'sales');
 
 -- a chat that waited 20 minutes for an answer, one that is answered, and a To do nobody took
 insert into chat_conversations (id, visitor_id, number, status, name, phone, email, last_message_at, created_at)
-values (test.id('ag1217_chat'), test.id('ag1217_v1'), 'LC-917201', 'waiting', 'Claire Wait', '416-555-1217', 'nora.wait@example.test', now() - interval '20 minutes', now() - interval '20 minutes'),  -- date-safe: relative to the list's own 7-day window
-       (test.id('ag1217_done'), test.id('ag1217_v2'), 'LC-917202', 'human', 'Jack Done', null, 'omar.done@example.test', now() - interval '20 minutes', now() - interval '25 minutes');      -- date-safe: same
+values (test.id('ag1217_chat'), test.id('ag1217_v1'), 'LC-917201', 'waiting', 'Penelope Wait', '416-555-1217', 'nora.wait@example.test', now() - interval '20 minutes', now() - interval '20 minutes'),  -- date-safe: relative to the list's own 7-day window
+       (test.id('ag1217_done'), test.id('ag1217_v2'), 'LC-917202', 'human', 'Hudson Done', null, 'omar.done@example.test', now() - interval '20 minutes', now() - interval '25 minutes');      -- date-safe: same
 insert into chat_messages (conversation_id, sender, body, at) values
   (test.id('ag1217_chat'), 'visitor', 'Can an 18 year old rent with the protection plan?', now() - interval '20 minutes'),  -- date-safe: a wait of 20 minutes
   (test.id('ag1217_done'), 'visitor', 'Hi, is the Civic free?', now() - interval '25 minutes'),                           -- date-safe: same

@@ -175,8 +175,8 @@ test('REQ-1217: a dropped call to the site is tried again, then the error is rai
 test('REQ-1558: each of the seven agents can answer by text, chat and email, and knows its name', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
   for (const r of ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field']) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
-  const text = system('cs', 'Maya, Customer service', '', '', [], 'Maya');
-  assert.match(text, /^YOUR NAME is Maya\. You are the Customer service agent of CarmaCars/);
+  const text = system('cs', 'Charlotte, Customer service', '', '', [], 'Charlotte');
+  assert.match(text, /^YOUR NAME is Charlotte\. You are the Customer service agent of CarmaCars/);
   assert.match(text, /Never say or hint that you are a person/);
   assert.match(system('admin', 'x', '', ''), /^(?!YOUR NAME)/, 'an older site that sends no name');
 });
