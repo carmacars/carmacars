@@ -114,9 +114,9 @@ select app.door(test.id('fq_field_a'), 'aal2', 'field_do', 'acknowledge', jsonb_
 select app.door(test.id('fq_field_a'), 'aal2', 'field_do', 'start', jsonb_build_object('job', test.ffjid()));
 select test.eq('job read: the facts to resolve the ready check (the driver and the state of their licence, the deposit and its ways)',
   (select (x #>> '{resolve,drivers,0,name}') || '/' || (x #>> '{resolve,drivers,0,verified}') || '/' || (x #>> '{resolve,deposit_cents}') || '/' || (x #> '{resolve,deposit_methods}')::text
-     || '/' || (x #>> '{ready,identity}') || '/' || coalesce(x #>> '{tracker,override}', 'none')
+     || '/' || (x #>> '{resolve,deposit_card_only}') || '/' || (x #>> '{ready,identity}') || '/' || coalesce(x #>> '{tracker,override}', 'none')
      from app.door(test.id('fq_field_a'), 'aal2', 'field_read', 'job', jsonb_build_object('id', test.ffjid())) x),
-  'Fq R/false/100000/["e_transfer", "cash"]/false/none');
+  'Fq R/false/100000/[]/true/false/none');
 
 -- REQ-1438: add-ons are ticked at the check-in by whoever runs the fleet, not only by field staff
 insert into booking_addons (booking_id, addon_id, name, fee_type_code, quantity, pricing_unit, unit_price_cents, hst_applies, status, added_via)
@@ -166,7 +166,10 @@ select test.throws('deposit: cash only when the setting allows it', format($$sel
 -- REQ-1424: card coverage is paid by that card only, the deposit too; the rest of the flow runs on the renter's own policy
 select test.throws('deposit: no e-Transfer on card coverage', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer', 'reference', 'CAffX9'))$$,
   test.id('fq_field_a'), test.ffjid()), 'paid by that credit card only');
+-- REQ-235: the check-in offers no cash or e-Transfer where the database would refuse them (card coverage: the job read above)
 update bookings set coverage_option = 1 where id = test.ffb('FF-1');
+select test.eq('deposit: any other coverage offers what the setting allows',
+  (select (x #>> '{resolve,deposit_card_only}') || '/' || (x #>> '{resolve,deposit_methods}') from app.door(test.id('fq_field_a'), 'aal2', 'field_read', 'job', jsonb_build_object('id', test.ffjid())) x), 'false/["e_transfer"]');
 select test.throws('deposit: an e-Transfer needs its reference', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer'))$$,
   test.id('fq_field_a'), test.ffjid()), 'reference');
 select test.lives('deposit: by e-Transfer at the check-out', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer', 'reference', 'CAffX9'))$$,
