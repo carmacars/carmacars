@@ -85,15 +85,17 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
     const { POST } = await import('@/app/api/accident-media/route');
     return passOn(await POST(await formOf(c.req, { booking: c.params.booking! })));
   },
-  'account.accidentReport': async ({ body }) => {
+  'account.accidentReport': async (c) => {
+    const { body } = c;
     // the same check and the same payload as the site's form (features/accident-card/report.ts)
     const { draftPayload, draftProblem, emptyDraft } = await import('@/features/accident-card/report');
     const d = { ...emptyDraft(), ...(body.draft as object) } as ReturnType<typeof emptyDraft>;
     const problem = draftProblem(d);
     if (problem) return fail('invalid', problem);
-    return (await import('@/server/actions/accident')).renterAccidentReport(body.number, draftPayload(body.booking, d));
+    // REQ-1370: queued behind its photos and sent again after a lost answer, it is one report
+    return (await import('@/server/once')).onceFor(me(c).id, body.save_key, async () => (await import('@/server/actions/accident')).renterAccidentReport(body.number, draftPayload(body.booking, d)));
   },
-  'account.accidentMore': async ({ body }) => (await import('@/server/actions/accident')).renterAccidentMedia(body.number, body.incident, body.media),
+  'account.accidentMore': async (c) => (await import('@/server/once')).onceFor(me(c).id, c.body.save_key, async () => (await import('@/server/actions/accident')).renterAccidentMedia(c.body.number, c.body.incident, c.body.media)),
   // ---------------------------------------------------------------- /account/profile
   'account.profile': async (c) => {
     const u = me(c);

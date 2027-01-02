@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fitScale, sourceKind, sourceProblem } from './formats.ts';
+import { once } from './once.ts';
 import { Outbox, Refused, type Entry, type Store } from './outbox-core.ts';
 
 test('every common format is known by its type or its name', () => {
@@ -127,4 +128,14 @@ test('REQ-1370: a listing\'s photos go one at a time (each is sorted by what is 
   assert.deepEqual(going, ['a', 'c']);
   ends[0]!(); await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(going, ['a', 'c', 'b']);
+});
+
+test('REQ-1370: a file sent again after a lost answer is attached once; a refused one may be tried again', async () => {
+  const kept = new Map<string, unknown>(); let attached = 0; let ok = false;
+  const store = { seen: async (k: string) => (kept.has(k) ? { result: kept.get(k) } : null), record: async (k: string, r: unknown) => { kept.set(k, r); } };
+  const send = (key: string) => once(store, key, async () => (ok ? { ok, id: ++attached } : { ok, id: 0 }));
+  await send('mfx1-abc123'); ok = true;
+  assert.deepEqual([await send('mfx1-abc123'), await send('mfx1-abc123')], [{ ok: true, id: 1 }, { ok: true, id: 1 }]);
+  await send('mfx1-other1'); await send('short'); await send('short');
+  assert.equal(attached, 4);
 });

@@ -26,6 +26,8 @@ export async function sendForm(job: Job): Promise<Result> {
   } catch (e) { throw new Refused(e instanceof Error ? e.message : 'That file could not be read.'); }
   fd.append('file', body, video ? job.name || 'video' : pdf ? 'file.pdf' : 'photo.jpg');
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+  // sent again after a lost answer: the same key, so it is attached once (server/once.ts)
+  fd.append('once', job.id);
   const r = await fetch(url!, { method: 'POST', body: fd, credentials: 'same-origin' });
   const j = (await r.json().catch(() => null)) as { ok?: boolean; path?: string; key?: string; bucket?: string; video?: boolean; message?: string; similar?: number; watermark?: boolean } | null;
   if (j?.ok) return { bucket: j.bucket ?? 'condition-photos', path: j.path ?? j.key ?? job.id, name: job.name, angle: angle ?? null, tag: tag ?? null, video: !!j.video, similar: j.similar ?? 0, watermark: !!j.watermark };

@@ -6,6 +6,8 @@ Field check-out: Complete the return waits for the cleanliness video too; before
 
 Messages: Send works while a file attaches. The words go with the last file as soon as it has arrived; if it does not arrive they come back to the box. Words typed meanwhile are no longer lost.
 
+A file sent again after a lost answer is attached once: the listing photos, the files on a booking and every file the app sends carry a key, and the server answers a repeated key as it did the first time (the table `handover_saves`, no new migration). Not covered: two tries that reach the server at the same moment.
+
 ## Guides
 - none: the buttons and the steps are the same; only the waiting is gone.
 

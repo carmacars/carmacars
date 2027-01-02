@@ -10,6 +10,7 @@ import { fieldAct } from '@/server/actions/field';
 import { staffDo } from '@/server/actions/staff-tools';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
+import { savesOf } from '@/server/once';
 import { serverReadingProblem } from '@/features/handover/reading';
 import { reuseFuel, reuseNote, type ReuseSource } from '@/features/handover/reuse';
 import { shortDate, torontoParts } from '@/lib/dates';
@@ -29,9 +30,9 @@ async function me() {
 const msg = (e: unknown) => (e instanceof DbError ? e.message : e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong. Please try again or call us.');
 
 // REQ-1370: a queued save whose answer was lost is sent again with the same key; it answers as before, never twice
-const seen = async (user: string, key?: string) => (key ? ((await rpc('server_save_seen' as never, { p_user: user, p_key: key } as never, SR)) as unknown as { result: unknown } | null) : null);
+const seen = async (user: string, key?: string) => (key ? savesOf(user).seen(key) : null);
 const record = async (user: string, key: string | undefined, result: unknown) => {
-  if (key) await rpc('server_save_record' as never, { p_user: user, p_key: key, p_result: result ?? {} } as never, SR);
+  if (key) await savesOf(user).record(key, result);
 };
 
 export async function ownerHandoffOnce(payload: Record<string, unknown>, refresh: string[], key: string): Promise<{ ok: true } | { ok: false; message: string }> {

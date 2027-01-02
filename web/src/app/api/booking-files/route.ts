@@ -3,6 +3,7 @@ import { storage } from '@/integrations/storage';
 import { DbError, rpc } from '@/lib/db/repo';
 import { realUser } from '@/server/portal/data';
 import { sha256Hex } from '@/server/links';
+import { onceFor } from '@/server/once';
 import { mediaKind } from '@/features/accident-card/report';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
@@ -38,14 +39,17 @@ export async function POST(req: Request) {
   const key = `bookings/${booking}/files/${crypto.randomUUID()}.${EXT[mime]}`;
   const s = await storage();
   try {
-    // the database first: it says whether this person may add here, so nothing is stored for a stranger
-    const r = (await rpc('booking_file_add', {
-      p_by: user.id, p_booking: booking,
-      p: { kind: String(form?.get('kind') ?? ''), amount_cents: cents, note: String(form?.get('note') ?? '').slice(0, 500), batch: String(form?.get('batch') ?? '') || undefined,
-        storage_bucket: 'documents', storage_path: key, mime_type: mime, sha256: await sha256Hex(bytes) },
-    }, SR)) as unknown as { id: string; batch: string };
-    try { await s.put('documents', key, bytes, mime); } catch { await rpc('booking_file_delete', { p_by: user.id, p_booking: booking, p_id: r.id }, SR).catch(() => undefined); throw new Error('The upload did not finish. Try again.'); }
-    return NextResponse.json({ ok: true, id: r.id, batch: r.batch }, { headers: H });
+    const added = await onceFor(user.id, form?.get('once'), async () => {
+      // the database first: it says whether this person may add here, so nothing is stored for a stranger
+      const r = (await rpc('booking_file_add', {
+        p_by: user.id, p_booking: booking,
+        p: { kind: String(form?.get('kind') ?? ''), amount_cents: cents, note: String(form?.get('note') ?? '').slice(0, 500), batch: String(form?.get('batch') ?? '') || undefined,
+          storage_bucket: 'documents', storage_path: key, mime_type: mime, sha256: await sha256Hex(bytes) },
+      }, SR)) as unknown as { id: string; batch: string };
+      try { await s.put('documents', key, bytes, mime); } catch { await rpc('booking_file_delete', { p_by: user.id, p_booking: booking, p_id: r.id }, SR).catch(() => undefined); throw new Error('The upload did not finish. Try again.'); }
+      return { ok: true, id: r.id, batch: r.batch };
+    });
+    return NextResponse.json(added, { headers: H });
   } catch (e) {
     return NextResponse.json({ ok: false, message: e instanceof Error && !(e instanceof DbError) ? e.message : msg(e) }, { status: e instanceof DbError ? 403 : 500, headers: H });
   }

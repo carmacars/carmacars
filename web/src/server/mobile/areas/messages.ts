@@ -19,7 +19,9 @@ export const MESSAGES_H: AreaHandlers<keyof typeof MESSAGES> = {
   'msg.do': async ({ body }) => {
     const w = await who(body.side);
     if (!w) return noOne();
-    try { return ok(await (await import('@/server/messenger')).msgDo(w, body.action, body.p ?? {})); } catch (e) { return fail('refused', words(e), 400); }
+    // REQ-1370: a message sent again by the app's queue after a lost answer (its `once` key) goes out once
+    const { once, ...p } = body.p ?? {};
+    try { return await (await import('@/server/once')).onceFor(w.id, once, async () => ok(await (await import('@/server/messenger')).msgDo(w, body.action, p))); } catch (e) { return fail('refused', words(e), 400); }
   },
   'msg.upload': async ({ req }) => {
     const { POST } = await import('@/app/api/messages/file/route');

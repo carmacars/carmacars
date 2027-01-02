@@ -362,7 +362,7 @@ export const HANDLERS: Handlers = {
     return passOn(await POST(await formOf(c.req, { scope: 'self-pickup', id: b.id })));
   },
   'trip.checkin': async ({ params, body }) => (await import('@/server/actions/self-handover')).selfPickup({ number: params.number!, at: body.at, odometer_km: body.odometer_km, fuel_pct: body.fuel_pct, note: body.note,
-    photos: body.photos.map((p) => ({ bucket: p.bucket, path: p.path, angle: p.angle ?? null })), reading: body.reading, reused: body.reused === true }),
+    photos: body.photos.map((p) => ({ bucket: p.bucket, path: p.path, angle: p.angle ?? null })), reading: body.reading, reused: body.reused === true, save_key: body.save_key }),
   'trip.checkinPrevious': async (c) => {
     const u = me(c);
     const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
