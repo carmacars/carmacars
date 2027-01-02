@@ -4,6 +4,7 @@ import { $, Badge, Card, Table, t } from '@/features/admin/ui';
 import { STAGES, SOURCES, byStage, followupWords, type PipelineLead } from './model';
 import { wordsRef } from '@/features/car-picker/typed';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
+import { stop } from '@/lib/clock';
 
 export interface PipelineData {
   admin: boolean; followups_enabled: boolean; followup_days: number[]; kickback_bps: number; leads: PipelineLead[];
@@ -34,7 +35,7 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
               <b>{l.name ?? l.business_name ?? l.email ?? l.phone}</b>{l.vehicle && <span className="small">, {l.vehicle}</span>}
               <span className="xs muted">{SOURCES[l.source ?? ''] ?? l.source}{l.referred_by ? ` (by ${l.referred_by})` : ''}, {t(l.created_at)}{l.assignee ? `, with ${l.assignee}` : ''}</span>
               {(l.email || l.phone) && <span className="xs" style={{ overflowWrap: 'anywhere' }}>{[l.email, l.phone].filter(Boolean).join(', ')}</span>}
-              <span className="xs muted">{l.replied_at ? `Replied ${t(l.replied_at)}. ` : ''}{followupWords(l, d.followup_days, t)}</span>
+              <span className="xs muted">{l.replied_at ? `Replied ${stop(t(l.replied_at))} ` : ''}{followupWords(l, d.followup_days, t)}</span>
               {l.note && <span className="xs">{l.note}</span>}
               <span className="adm-actions">
                 <Act action="owner_pipeline_save" payload={{ id: l.id }} label="Move" refresh={refresh} done="Saved." testId={`op-move-${l.id.slice(0, 8)}`}

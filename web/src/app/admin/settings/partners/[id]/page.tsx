@@ -6,6 +6,7 @@ import { Act, type Field } from '@/features/admin/Act';
 import { $, Badge, Card, Kv, PageHead, Table, t } from '@/features/admin/ui';
 import { ConnectForm, CopyField, RunButtons } from '@/features/partner-crm/PartnerCrmClient';
 import { feedLinks } from '@/server/partner-feed';
+import { stop } from '@/lib/clock';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Partner CRM', path: '/admin/settings/partners', noindex: true, description: 'A partner company\'s CRM link.' });
@@ -65,7 +66,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
             ['Last sync', l.last_sync_at ? <span key="ls" data-testid="crm-last-sync">{l.last_sync_ok ? 'Done' : `Failed: ${l.last_error ?? 'no answer'}`}, {t(l.last_sync_at)}</span> : 'Not yet (every 15 minutes, and soon after a change)'],
             ['Their CRM holds', l.detected_target ? (l.detected_target === 'custom_object' ? 'Our cars as "CarmaCars Vehicles" records' : 'Our cars as products') : 'Decided at the first sync']
           ]} />
-          {l.failing_since && <p className="alert alert--warn" role="note"><span>Failing since {t(l.failing_since)}. Press Test connection; if the token was refused, ask {name} for a new one and paste it below.</span></p>}
+          {l.failing_since && <p className="alert alert--warn" role="note"><span>Failing since {stop(t(l.failing_since))} Press Test connection; if the token was refused, ask {name} for a new one and paste it below.</span></p>}
           <RunButtons partnerId={id} connected={l.connected} />
           <ConnectForm partnerId={id} connected={l.connected} locationId={l.location_id} hint={l.token_hint} />
           <div className="adm-actions">
@@ -116,7 +117,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
             { name: 'inbound_publish', label: 'A car not here yet goes on the site at once (otherwise it waits for you)', type: 'bool', value: l.inbound_publish },
             { name: 'inbound_photos', label: 'Copy their photos to a car with none of its own', type: 'bool', value: l.inbound_photos },
             { name: 'inbound_blocks', label: 'Their booked dates block our calendar', type: 'bool', value: l.inbound_blocks }])}>
-          <p className="small muted">Their rates become the car&apos;s listed rates, less the partner discount, then our own pricing rules. {d.partner_cars} of their cars are here now.{l.last_inbound_at ? ` Last read ${t(l.last_inbound_at)}.` : ''}</p>
+          <p className="small muted">Their rates become the car&apos;s listed rates, less the partner discount, then our own pricing rules. {d.partner_cars} of their cars are here now.{l.last_inbound_at ? ` Last read ${stop(t(l.last_inbound_at))}` : ''}</p>
           <Table order="cars read from the partner" rows={d.inbound} rowKey={(x) => String(x.id)} empty={l.inbound_enabled ? 'Nothing read yet. Name their object or feed, then Run sync now.' : 'Off.'} testId="crm-inbound-items" cols={[
             { key: 'name', label: 'Their car', render: (x) => <>{String(x.name ?? x.remote_id)}<span className="adm-sub">{String(x.remote_kind).replace('_', ' ')}{Number(x.photos) ? `, ${String(x.photos)} photos` : ''}</span></> },
             { key: 'base_cents', label: 'A day', num: true, render: (x) => (x.base_cents ? $(Number(x.base_cents)) : '') },

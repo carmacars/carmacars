@@ -927,7 +927,8 @@ function Kv({ n }: { n: SNode }) {
         </View>
       ) : (
         <View key={i} style={[s.cell, textOf(dd).length <= 24 && { alignItems: 'center' }]}>
-          <Text style={[type.body, { color: color.muted, flexShrink: 1 }]}><Nodes nodes={dt} /></Text>
+          {/* a short label keeps its word whole ("Lat" stood over "e") */}
+          <Text style={[type.body, { color: color.muted, flexShrink: textOf(dt).length > 14 ? 1 : 0 }]}><Nodes nodes={dt} /></Text>
           <View style={{ ...(onlyBadge(dd) ? { flexDirection: 'row', justifyContent: 'flex-end' } as const : {}), flexGrow: 1, flexShrink: textOf(dd).length > 14 ? 1 : 0, alignItems: 'flex-end' }}><Nodes nodes={dd} text={{ textAlign: 'right', fontFamily: font.medium, color: color.ink }} /></View>
         </View>
       ))}

@@ -17,6 +17,7 @@
 //   car-filter   a staff list whose rows show a car without the car filter (REQ-1356: whose car, make, model, class). A <Table>
 //                and SortedItems bring it; any other list is drawn by CarItems with a CarBar above it (portal-ui/SortedList.tsx), or
 //                says why not: {/* cars: why */ rows.map(...)} (one owner's cars, one booking, a form). No baseline.
+//   two-dots     {t(x)}. or {when(x)}. : a time ends in "p.m.", so the page read "7:00 p.m.." (Jan 2). {stop(t(x))} instead. No baseline.
 //   clock-in-render  a client component that reads the clock, a random value or the browser's time zone while it renders
 //                (React #418, REQ-1302; clock-render.mjs says why and what to do: useNow(now), or a timeZone).
 //   client-value a page or part without 'use client' that imports a list, a string or a helper function from a 'use client' file.
@@ -130,6 +131,7 @@ export function unorderedLists(src, name = 'x.tsx') {
 }
 
 // the staff side: Admin and staff pages and the features they draw (a renter's, owner's, investor's or partner's own page has no such filter)
+const TWO_DOTS = /\{(?:when|t)\((?:[^(){}]|\([^(){}]*\))*\)\}\.(?=[\s<`'"{$]|$)/gm;
 const STAFF_LIST = /^src\/(app\/(admin|staff)\/|features\/)/;
 const NOT_STAFF_LIST = /^src\/features\/(account|booking|careers|fleet|gift-cards|investor|investor-model|owner|partner-portal|rewards|vehicles\/parts\.tsx)(\/|$)/;
 const CAR_KEY = /^(vehicle_name|car_name|vehicle|car|plate|car_code|vehicle_id)$/;
@@ -223,12 +225,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const found = new Map(); // key -> [{ where, text }]
   const nested = [], unordered = [], carless = [];
   const refs = [];
+  const dots = [];
   const read = (p) => { const f = join(WEB, p); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
   const add = (k, w) => found.set(k, [...(found.get(k) ?? []), w]);
   for (const f of walk(join(WEB, 'src'), '.tsx')) {
     const rel = relative(WEB, f);
     const src = readFileSync(f, 'utf8');
     for (const l of dialogsInP(src, rel)) nested.push(`${rel}:${l}`);
+    for (const m of src.matchAll(TWO_DOTS)) dots.push(`${rel}:${src.slice(0, m.index).split('\n').length}  ${m[0]}`);
     if (STAFF_LIST.test(rel) && !NOT_PORTAL.test(rel) && !NOT_STAFF_LIST.test(rel)) for (const b of unfilteredCarLists(src, rel)) carless.push(`${rel}:${b.line}  ${b.text}`);
     if (PORTAL.test(rel) && !NOT_PORTAL.test(rel)) for (const b of unorderedLists(src, rel)) unordered.push(`${rel}:${b.line}  ${b.text}`);
     for (const n of clientValues(rel, src, read)) refs.push(`${rel}: ${n}`);
@@ -255,6 +259,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (process.argv.includes('--list')) for (const [k, v] of found) for (const b of v) console.log(`${b.where}  ${k.split('|')[k.startsWith('owner|') ? 0 : 1]}  ${b.text}`);
   if (nested.length) { console.error(`${nested.join('\n')}\n\ncomponent-rules: a dialog inside a paragraph (dialog-in-p). Make the <p> a <div>.`); process.exit(1); }
+  if (dots.length) { console.error(`${dots.join('\n')}\n\ncomponent-rules: a time and then a full stop reads "7:00 p.m.." (two-dots). Write {stop(t(x))} with stop from lib/clock.ts.`); process.exit(1); }
   if (carless.length) { console.error(`${carless.join('\n')}\n\ncomponent-rules: a staff list that shows a car without the car filter, and no reason (car-filter). See the top of this file.`); process.exit(1); }
   if (unordered.length) { console.error(`${unordered.join('\n')}\n\ncomponent-rules: a list with neither a newest-first order nor a reason (list-order). See the top of this file.`); process.exit(1); }
   const wrong = badNesting(code, join(WEB, 'src'));
