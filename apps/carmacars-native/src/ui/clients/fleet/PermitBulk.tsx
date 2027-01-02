@@ -1,14 +1,14 @@
 // Mirrors web/src/features/vehicles/PermitBulk.tsx: registrations in bulk (migration 5144, REQ-1345).
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useAct } from './act';
-import { useAct as usePlain } from '../act';
 import { color, space, type } from '@/theme';
 import { Badge, Button, Card, Field, H2, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Small } from './parts';
-import { pickPhotoOrPdf, useFleetUpload, type Picked } from './upload';
+import { pickPhotoOrPdf } from './upload';
+import type { Filing } from './permit-send';
+import { forgetGroup, NOT_KEPT, queueFor, removePhoto, retryGroup, useGroup } from '@/photo-queue';
 import { CarPick } from '../common/car-pick';
 import { CarList } from '../common/car-filter';
 
@@ -16,10 +16,11 @@ type Waiting = { id: string; file_name: string | null; vin: string | null; plate
 type Filed = { id: string; file_name: string | null; vin: string | null; plate: string | null; vehicle_name: string | null; matched_by: string | null; note: string | null; document_id: string | null; filed_at: string };
 type PermitCar = { id: string; name: string; plate: string | null; vin: string | null; owner_name: string | null };
 type State = 'working' | 'matched' | 'pick' | 'unread' | 'on_file' | 'failed';
-type Row_ = { key: string; name: string; state: State; text: string };
+type Row_ = { key: string; /** a refused file still on the phone */ id?: string; name: string; state: State; text: string };
 const STATES: Record<State, [string, 'dark' | 'red' | 'ok' | 'muted']> = { working: ['Working', 'muted'], matched: ['Matched', 'ok'], pick: ['Pick the car', 'dark'], unread: ['Could not be read', 'dark'], on_file: ['Already on file', 'muted'], failed: ['Not uploaded', 'red'] };
 const MOST = 100;
-type Filing = { status: string; already?: boolean; vehicle_name?: string | null; matched_by?: string | null; note?: string | null; suggested_vehicle_id?: string | null };
+/** The queue's name for the pile (REQ-1370: src/photo-queue.ts, sent by permit-send.ts). */
+const GROUP = 'permits';
 /** The website's permitOutcome (permit-read.ts): what happened to one file, in words. */
 function outcome(d: Filing, wasRead: boolean): { state: State; text: string } {
   if (d.status === 'on_file') return { state: 'on_file', text: `The ${d.vehicle_name} already has this file` };
@@ -28,59 +29,37 @@ function outcome(d: Filing, wasRead: boolean): { state: State; text: string } {
   if (d.suggested_vehicle_id) return { state: 'pick', text: 'The plate matches a car, the VIN does not: confirm it below' };
   return wasRead ? { state: 'pick', text: 'No car has this VIN or plate' } : { state: 'unread', text: 'No VIN or plate found: pick the car below' };
 }
-type Read = { vin?: string | null; plate?: string | null; year?: number | null; make?: string | null; model?: string | null; confidence?: unknown; problems?: unknown };
 const HOW: Record<string, string> = { vin: 'by its VIN', plate: 'by its plate', hand: 'picked by hand' };
 
 export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: PermitCar[]; base: '/admin' | '/staff'; missing?: Array<{ id: string; name: string; plate: string | null }> }> = ({ p, ctx }) => {
   const { waiting, filed, cars, base, missing = [] } = p;
   const act = useAct();
-  const send = useFleetUpload();
-  const plain = usePlain();
-  const [rows, setRows] = useState<Row_[]>([]);
-  const [busy, setBusy] = useState(false);
+  const q = useGroup(GROUP);
+  const [full, setFull] = useState(false);
   const [left, setLeft] = useState(0);
   const [showMissing, setShowMissing] = useState(false);
   const [pick, setPick] = useState<Record<string, string>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [err, setErr] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
-  const put = (key: string, r: Partial<Row_>) => setRows((x) => x.map((y) => (y.key === key ? { ...y, ...r } : y)));
-
-  const firstPage = async (f: Picked): Promise<Picked | null> => {
-    try {
-      const b64 = await FileSystem.readAsStringAsync(f.uri, { encoding: 'base64' });
-      const r = await plain<{ scans?: Array<string | null> }>('fn', 'claims.pdfRead', { file: { b64 }, maxPages: 1 });
-      const jpeg = r.ok ? r.data.scans?.[0] : null;
-      if (!jpeg) return null;
-      const uri = `${FileSystem.cacheDirectory}permit-page-${Date.now()}.jpg`;
-      await FileSystem.writeAsStringAsync(uri, jpeg, { encoding: 'base64' });
-      return { uri, name: 'permit-page.jpg', type: 'image/jpeg', takenAt: null, size: jpeg.length };
-    } catch { return null; }
-  };
 
   const run = async () => {
     const got = await pickPhotoOrPdf({ many: true });
     if (!got.ok) return;
-    setBusy(true);
+    setFull(false);
+    // a new pile: what the last one came to is cleared
+    if (!q.onWay) forgetGroup(GROUP);
     setLeft(Math.max(0, got.files.length - MOST));
-    const list = got.files.slice(0, MOST).map((f, i) => ({ f, key: `${Date.now()}-${i}` }));
-    setRows((x) => [...list.map(({ f, key }) => ({ key, name: f.name, state: 'working' as const, text: 'Reading the VIN and plate' })), ...x]);
-    for (const { f, key } of list) {
-      let read: Read | null = null;
-      // a PDF is filed as it is; its first page (a scan's JPEG, from the server's claims.pdfRead) is what is read, as the website does
-      let shot: Picked | null = f;
-      if (f.type === 'application/pdf') shot = await firstPage(f);
-      const rd = shot ? await send<{ read?: Read }>('permit_read', shot) : null;
-      if (rd?.ok && rd.data.read) read = rd.data.read;
-      put(key, { text: read?.vin || read?.plate ? `Read ${[read.vin && `VIN ${read.vin}`, read.plate && `plate ${read.plate}`].filter(Boolean).join(', ')}: filing` : 'No VIN or plate read: filing it for a pick' });
-      const r = await send<Filing>('permit_file', f, {
-        ...(read?.vin ? { vin: read.vin } : {}), ...(read?.plate ? { plate: read.plate } : {}),
-        read: JSON.stringify(read ? { vin: read.vin, plate: read.plate, year: read.year, make: read.make, model: read.model, confidence: read.confidence, problems: read.problems } : {}) });
-      put(key, r.ok ? outcome(r.data, !!(read?.vin || read?.plate)) : { state: 'failed', text: r.message });
-    }
-    setBusy(false);
-    ctx.reload();
+    for (const f of got.files.slice(0, MOST)) if (!(await queueFor(GROUP, f.name, f, { via: 'permit', name: f.name }))) { setFull(true); break; }
   };
+  // the lists below are read again when the pile is in
+  const was = useRef(false);
+  const going = q.waiting.length > 0;
+  useEffect(() => { if (was.current && !going) ctx.reload(); was.current = going; }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows: Row_[] = [
+    ...q.refused.map((x) => ({ key: x.id, id: x.id, name: x.shot, state: 'failed' as const, text: x.error ?? '' })),
+    ...q.waiting.map((x) => ({ key: x.id, name: x.shot, state: 'working' as const, text: x.state === 'sending' ? 'Reading the VIN and plate, then filing it' : 'Waiting to send' })),
+    ...q.got.map((x) => ({ key: x.tag, name: x.shot, ...outcome(x.data as Filing, !!(x.data as Filing).read) }))];
 
   const go = async (id: string, what: 'permit_assign' | 'permit_discard') => {
     setPending(true);
@@ -96,14 +75,16 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
       <Card style={{ marginBottom: space.md }}>
         <H2 style={{ marginTop: 0 }}>Upload registrations</H2>
         <Small style={{ marginBottom: space.md }}>Up to {MOST} photos or PDFs at once, one car in each.</Small>
-        <Button label={busy ? 'Working' : 'Choose the files'} busy={busy} onPress={() => void run()} testID="permit-pick-label" />
+        <Button label="Choose the files" onPress={() => void run()} testID="permit-pick-label" />
         {missing.length > 0 ? <Button variant="ghost" size="sm" label={missing.length === 1 ? '1 car has no registration on file' : `${missing.length} cars have no registration on file`} onPress={() => setShowMissing((x) => !x)} testID="permit-missing" /> : null}
         {showMissing ? <View>{missing.map((m) => <Small key={m.id}>{m.name}{m.plate ? ` · ${m.plate}` : ''}</Small>)}</View> : null}
+        {full ? <Small style={{ color: color.red }}>{NOT_KEPT}</Small> : null}
         {left > 0 ? <Small>Only the first {MOST} files were taken. Add the other {left} after these.</Small> : null}
         {rows.length > 0 ? <View testID="permit-rows">{rows.map((r) => (
           <View key={r.key} style={{ marginTop: space.sm }}>
             <Row style={{ alignItems: 'center', gap: space.xs }}><Badge label={STATES[r.state][0]} tone={STATES[r.state][1]} /><Text style={[type.small, { fontWeight: '700', flexShrink: 1 }]}>{r.name}</Text></Row>
             <Small>{r.text}</Small>
+            {r.id ? <Row><Button label="Try again" variant="outline" size="sm" onPress={() => retryGroup(GROUP)} /><Button label="Remove it" variant="ghost" size="sm" onPress={() => removePhoto(r.id!)} /></Row> : null}
           </View>))}</View> : null}
       </Card>
 

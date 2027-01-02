@@ -1,6 +1,7 @@
 import { confirmOwnerUpload, createOwnerUpload } from '@/server/actions/owner';
 import type { UploadKind } from '@/features/owner/OwnerUpload';
 import { toStandardImage } from './standard-image';
+import { PHOTO, shrinkImage } from '@/lib/image-shrink';
 import { sendFile } from './send';
 import { SendError } from './send-file';
 import { Refused } from './outbox-core';
@@ -9,19 +10,27 @@ import type { Job, Result } from './outbox-core';
 // One file to a form route: the picked photo is made a standard JPEG (formats.ts) and posted with the route's fields. A
 // refusal (not a photo, not permitted) is shown and not repeated; a lost connection or a busy server is tried again.
 export async function sendForm(job: Job): Promise<Result> {
-  const { url, angle, ...fields } = job.args;
+  // not posted: which angle or step it is (given back with the result), one at a time, send the file as it is
+  const { url, angle, tag, ready, keepPdf, sized, ...fields } = job.args;
+  delete fields.serial;
   const file = job.blob as File;
-  // a video (an accident) goes as it is
+  // a video (an accident) and a PDF put on a booking go as they are
   const video = file.type.startsWith('video/');
-  let body: Blob;
-  try { body = video ? file : await toStandardImage(file); }
-  catch (e) { throw new Refused(e instanceof Error ? e.message : 'That file could not be read.'); }
+  const pdf = !!keepPdf && (file.type === 'application/pdf' || /\.pdf$/i.test(job.name));
+  let body: Blob = file;
   const fd = new FormData();
-  fd.append('file', body, video ? job.name || 'video' : 'photo.jpg');
+  try {
+    // a listing photo: 2048 px, with its size
+    if (sized) { const p = await shrinkImage(file as File, PHOTO); body = p.blob; if (p.width) { fields.width = String(p.width); fields.height = String(p.height); } }
+    else if (!video && !pdf && !ready) body = await toStandardImage(file);
+  } catch (e) { throw new Refused(e instanceof Error ? e.message : 'That file could not be read.'); }
+  fd.append('file', body, video ? job.name || 'video' : pdf ? 'file.pdf' : 'photo.jpg');
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+  // sent again after a lost answer: the same key, so it is attached once (server/once.ts)
+  fd.append('once', job.id);
   const r = await fetch(url!, { method: 'POST', body: fd, credentials: 'same-origin' });
-  const j = (await r.json().catch(() => null)) as { ok?: boolean; path?: string; bucket?: string; video?: boolean; message?: string } | null;
-  if (j?.ok && j.path) return { bucket: j.bucket ?? 'condition-photos', path: j.path, name: job.name, angle: angle ?? null, video: !!j.video };
+  const j = (await r.json().catch(() => null)) as { ok?: boolean; path?: string; key?: string; bucket?: string; video?: boolean; message?: string; similar?: number; watermark?: boolean } | null;
+  if (j?.ok) return { bucket: j.bucket ?? 'condition-photos', path: j.path ?? j.key ?? job.id, name: job.name, angle: angle ?? null, tag: tag ?? null, video: !!j.video, similar: j.similar ?? 0, watermark: !!j.watermark };
   if (r.status >= 500 || r.status === 429 || r.status === 401 || !j) throw new Error('busy');
   throw new Refused(j.message ?? 'The photo could not be uploaded.');
 }

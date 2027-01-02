@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fcmAccessToken, fcmAssertion, fcmLiveMessage, fcmMessage, fcmOutcomeOf, parseFcmAccount, resetFcmToken, sendFcm, type FcmAccount } from './fcm.ts';
-import { alertConvo, sortRows, type Row } from '../../features/messenger/model.ts';
+import { alertConvo, sortRows, wordsWithFile, type Row } from '../../features/messenger/model.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the message is plain JSON read field by field
 type Msg = { message: Record<string, any> };
@@ -118,4 +118,10 @@ test('Messages: a fresh wait is on top, a month-old one never sits above it (REQ
     row('hour', '2031-12-31T09:00:00-05:00', '2031-12-31T09:00:00-05:00'), row('day', '2031-12-30T09:00:00-05:00', '2031-12-30T09:00:00-05:00')];
   assert.deepEqual(sortRows(rows, 'all', now).map((r) => r.convo), ['day', 'hour', 'answered', 'old']);
   assert.deepEqual(sortRows(rows.filter((r) => r.waiting_since), 'waiting', now).map((r) => r.convo), ['day', 'hour', 'old']);
+});
+
+test('REQ-1370: words sent while a file attaches go with it; words typed later without Send stay in the box', () => {
+  assert.equal(wordsWithFile('Here is the dent', 'Here', ''), 'Here is the dent');
+  assert.equal(wordsWithFile(null, 'Here', 'Here'), 'Here');
+  assert.equal(wordsWithFile(null, 'Here', 'Here is m'), '');
 });

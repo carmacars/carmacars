@@ -149,6 +149,8 @@ export class Outbox {
     if (!this.online() || !this.me) return;
     for (const j of this.jobs) {
       if (this.active >= PARALLEL) break;
+      // 'serial': the server files each by what is already there (a listing's angles), so a group's go one at a time
+      if (j.args.serial && this.jobs.some((x) => x !== j && x.group === j.group && x.state === 'sending')) continue;
       if (this.due(j) && this.senders.has(j.sender)) void this.send(j);
     }
     for (const f of this.finishes) {

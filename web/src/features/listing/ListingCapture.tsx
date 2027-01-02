@@ -1,9 +1,9 @@
 'use client';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { listingCapture, listingPhotoRemove, listingSubmit } from '@/server/actions/listing';
 import { photoUrl } from '@/lib/photo';
-import { PHOTO, shrinkImage } from '@/lib/image-shrink';
+import { outbox, sendPhotos, useOutbox } from '@/features/uploads/outbox';
 
 // The capture step (09-listing-pipeline.md section 4): the shot list in order, a photo for each (from the
 // camera on a phone, or a file on a computer), a retake replaces the shot, then "Submit for listing".
@@ -22,37 +22,26 @@ export interface Capture {
     photos: Array<{ id: string; status: string; background_status: string; original_path?: string | null; processed_path?: string | null }> }>;
 }
 
-async function prepare(file: File): Promise<{ blob: Blob; width: number; height: number }> {
-  // a format the browser cannot draw is sent as it is (width 0): the server checks it
-  const p = await shrinkImage(file, PHOTO);
-  return { blob: p.blob, width: p.width, height: p.height };
-}
-
 export function ListingCapture({ initial, refresh = [] }: { initial: Capture; refresh?: string[] }) {
   const [c, setC] = useState(initial);
-  const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [failed, setFailed] = useState<Record<string, File>>({});
-  const [similar, setSimilar] = useState(0);
   const [pending, start] = useTransition();
   const router = useRouter();
   const reload = async () => { const r = await listingCapture<Capture>(c.intake_id); if (r.ok) setC(r.data); };
-  // one photo: resized in the browser, sent, recorded; a failed upload (a weak signal in a car park) can be sent again
-  const upload = async (shot: string, file: File | undefined) => {
-    if (!file) return;
-    setBusy(shot); setMsg(null);
-    try {
-      const { blob, width, height } = await prepare(file);
-      const fd = new FormData();
-      fd.set('intake', c.intake_id); fd.set('shot', shot); fd.set('file', blob, `${shot}.jpg`);
-      if (width) { fd.set('width', String(width)); fd.set('height', String(height)); }
-      const r = await fetch('/api/listing/upload', { method: 'POST', body: fd }).catch(() => null);
-      const j = (r ? await r.json().catch(() => ({ ok: false, message: 'The upload failed.' })) : { ok: false, message: 'No connection. Check your signal and send it again.' }) as { ok: boolean; message?: string; similar?: number };
-      if (!j.ok) { setMsg({ ok: false, text: j.message ?? 'The upload failed.' }); setFailed((f) => ({ ...f, [shot]: file })); }
-      else { setFailed((f) => { const n = { ...f }; delete n[shot]; return n; }); if (j.similar) setSimilar(j.similar); }
-      await reload();
-    } finally { setBusy(null); }
-  };
+  // REQ-1370: a pick returns at once; the photos send in the background (features/uploads), one at a time (each is sorted to
+  // its angle on the server: two at once could take the same one); Submit waits for them
+  const box = useOutbox();
+  const group = `listing:${c.intake_id}`;
+  const jobs = box.group(group);
+  const onWay = jobs.filter((j) => j.state !== 'done' && !(j.state === 'failed' && !j.retry));
+  const refused = jobs.find((j) => j.state === 'failed' && !j.retry);
+  const flagged = box.results(group).filter((r) => r.watermark).length;
+  const similar = box.results(group).some((r) => r.similar);
+  const held = box.waiting(group);
+  const submitting = held?.kind === 'listing-submit' && !(held.state === 'failed' && !held.retry);
+  const arrived = `${jobs.filter((j) => j.state === 'done').length}/${jobs.length}`;
+  const seen = useRef('0/0');
+  useEffect(() => { if (seen.current !== arrived) { seen.current = arrived; void reload(); } });
   const [sure, setSure] = useState<string | null>(null);
   const remove = (photo: string) => start(async () => {
     const r = await listingPhotoRemove(photo, refresh);
@@ -62,6 +51,11 @@ export function ListingCapture({ initial, refresh = [] }: { initial: Capture; re
     router.refresh();
   });
   const submit = () => start(async () => {
+    if (outbox.unsent(group)) {
+      await outbox.finishWhenSent({ group, kind: 'listing-submit', args: { intake: c.intake_id, refresh }, label: `${c.vehicle_name} listing`, href: window.location.pathname });
+      setMsg({ ok: true, text: 'This submits by itself when the photos arrive. Keep the site open.' });
+      return;
+    }
     const r = await listingSubmit(c.intake_id, refresh);
     setMsg(r.ok ? { ok: true, text: 'Submitted. The details and photos are being prepared; this takes a few minutes.' } : { ok: false, text: r.message });
     await reload();
@@ -73,39 +67,24 @@ export function ListingCapture({ initial, refresh = [] }: { initial: Capture; re
   const done = c.counted ?? c.shots.filter((s) => s.code !== 'odometer').reduce((n, s) => n + s.photos.length, 0);
   const required = { length: MIN };
   const pct = Math.min(100, Math.round((100 * done) / MIN));
-  // Add photos: many at once, one after another (each is sorted to its shot on the server: two at once could take the same shot)
-  const [batch, setBatch] = useState<{ at: number; of: number } | null>(null);
   // REQ-249 (5810): up to the car's most (30) at once, in any order; "auto" sorts each to its angle on the server
   const MAX = c.max_photos ?? 30;
   const have = c.photo_count ?? c.shots.filter((s) => s.code !== 'odometer').reduce((n, s) => n + s.photos.length, 0);
-  const room = Math.max(0, MAX - have);
-  const addMany = async (files: FileList | File[] | null, shot = 'auto') => {
+  const room = Math.max(0, MAX - have - onWay.length);
+  const add = (files: FileList | File[] | null, shot = 'auto') => {
     const all = Array.from(files ?? []).filter((f) => !f.type || f.type.startsWith('image/'));
     if (!all.length) return;
-    const list = all.slice(0, room);
-    const over = all.length - list.length;
+    // a retake of the one photo of an angle takes no new place
+    const retake = shot !== 'auto' && c.shots.some((s) => s.code === shot && s.max_count === 1 && s.photos.length > 0);
+    const list = retake ? all.slice(0, 1) : all.slice(0, room);
     setMsg(null);
     if (!list.length) { setMsg({ ok: false, text: `This car has ${MAX} photos, the most a car takes. Remove a photo before you add another.` }); return; }
-    let failedN = 0, flagged = 0, refused: string | null = null;
-    for (let i = 0; i < list.length; i++) {
-      setBatch({ at: i + 1, of: list.length }); setBusy('auto');
-      try {
-        const { blob, width, height } = await prepare(list[i]!);
-        const fd = new FormData();
-        fd.set('intake', c.intake_id); fd.set('shot', shot); fd.set('file', blob, `photo-${i + 1}.jpg`);
-        if (width) { fd.set('width', String(width)); fd.set('height', String(height)); }
-        const r = await fetch('/api/listing/upload', { method: 'POST', body: fd }).catch(() => null);
-        const j = (r ? await r.json().catch(() => ({ ok: false })) : { ok: false }) as { ok: boolean; similar?: number; watermark?: boolean; message?: string };
-        if (!j.ok) { failedN++; if (r?.status === 422 && j.message) refused = j.message; } else { if (j.similar) setSimilar(j.similar); if (j.watermark) flagged++; }
-      } catch { failedN++; }
-    }
-    setBatch(null); setBusy(null);
-    const added = list.length - failedN;
-    const notSent = over > 0 ? ` ${over} not added: a car takes ${MAX} photos at most. Remove a photo to add another.` : '';
-    setMsg(failedN || over ? { ok: false, text: `${added} of ${all.length} photos added.${failedN ? ` ${failedN} did not upload${refused ? ` (${refused})` : ''}. Add those again.` : ''}${notSent}` }
-      : { ok: true, text: `${added} photo${added === 1 ? '' : 's'} added and sorted to their angles.${flagged ? ` ${flagged} with a watermark or text on it: kept off the site until replaced.` : ''}` });
-    await reload();
-    router.refresh();
+    // a refused photo of this angle is taken again: it leaves the queue
+    for (const j of jobs) if (shot !== 'auto' && j.args.shot === shot && j.state === 'failed') void box.remove(j.id);
+    sendPhotos(group, list, '/api/listing/upload', { intake: c.intake_id, shot, sized: '1', serial: '1' });
+    if (!submitting) void outbox.finishWhenSent({ group, kind: 'sent', args: null, label: `${c.vehicle_name} photos`, href: window.location.pathname });
+    const over = all.length - list.length;
+    if (over) setMsg({ ok: false, text: `${over} not added: a car takes ${MAX} photos at most. Remove a photo to add another.` });
   };
   const [over, setOver] = useState(false);
   const photos = c.shots.flatMap((s) => s.photos.map((ph) => ({ ...ph, shot: s })));
@@ -115,16 +94,19 @@ export function ListingCapture({ initial, refresh = [] }: { initial: Capture; re
       <p className="small muted">{c.submitted ? 'Submitted. A retake replaces the photo and is processed again.' : `Daylight, landscape, the whole car in frame, no people, no other plates readable. ${done} of at least ${required.length} photos added; no angle is required.`}</p>
       {c.may_upload && (
         <div className={`lc__drop${over ? ' is-over' : ''}`} data-testid="listing-add-photos"
-          onDragOver={(e) => { e.preventDefault(); if (!busy) setOver(true); }} onDragLeave={() => setOver(false)}
-          onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) void addMany(e.dataTransfer.files); }}>
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
           <label className="btn btn--primary">
-            <span>{batch ? `Adding ${batch.at} of ${batch.of}` : 'Add photos'}</span>
-            <input className="vh" type="file" accept="image/jpeg,image/png,image/heic,image/heif" multiple disabled={!!busy || room === 0}
-              onChange={(e) => { void addMany(e.target.files); e.target.value = ''; }} data-testid="listing-add-photos-input" />
+            <span>Add photos</span>
+            <input className="vh" type="file" accept="image/jpeg,image/png,image/heic,image/heif" multiple disabled={room === 0}
+              onChange={(e) => { add(e.target.files); e.target.value = ''; }} data-testid="listing-add-photos-input" />
           </label>
           <span className="small muted">Drop photos here or choose them, up to {MAX} for this car, in any order. Each is sorted to its angle; outside photos get the studio background, inside and detail photos are touched up.</span>
           <span className="small tnum" data-testid="listing-photo-count"><b>{have} of {MAX}</b> photos{room === 0 ? ': full. Remove a photo to add another.' : ''}</span>
+          {onWay.length > 0 && <span className="small" role="status" data-testid="listing-sending">Sending {onWay.length}: carry on, it happens in the background.</span>}
+          {flagged > 0 && <span className="small">{flagged} with a watermark or text on it: kept off the site until replaced.</span>}
         </div>)}
+      {refused && <p className="alert alert--error small" role="alert"><span>{refused.name || 'A photo'}: {refused.error} Remove it at the bottom of the screen, or add it again.</span></p>}
       {photos.length > 0 && <ul className="lc__all" data-testid="listing-photos">{photos.map((ph) => (
         <li key={ph.id} className="lc__photo">
           {/* eslint-disable-next-line @next/next/no-img-element -- the edited photo, pre-sized by the pipeline */}
@@ -133,12 +115,12 @@ export function ListingCapture({ initial, refresh = [] }: { initial: Capture; re
           {c.may_remove !== false && (sure === ph.id
             ? <span className="row lc__sure"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={() => remove(ph.id)} data-testid={`photo-remove-yes-${ph.id}`}>Remove it</button>
                 <button className="btn btn--quiet btn--sm" type="button" onClick={() => setSure(null)}>Keep</button></span>
-            : <button className="btn btn--quiet btn--sm" type="button" disabled={pending || !!busy} onClick={() => setSure(ph.id)} data-testid={`photo-remove-${ph.id}`}>Remove<span className="vh"> {ph.shot.label} photo</span></button>)}
+            : <button className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => setSure(ph.id)} data-testid={`photo-remove-${ph.id}`}>Remove<span className="vh"> {ph.shot.label} photo</span></button>)}
         </li>))}</ul>}
       <div className="lc__progress" role="progressbar" aria-valuemin={0} aria-valuemax={required.length} aria-valuenow={done} aria-label="Photos added" data-testid="capture-progress">
         <span style={{ width: `${pct}%` }} />
       </div>
-      {similar > 0 && <p className="alert alert--warn small" role="status" data-testid="capture-similar"><span>This car looks like another car on file. Staff check it before it is published; keep going.</span></p>}
+      {similar && <p className="alert alert--warn small" role="status" data-testid="capture-similar"><span>This car looks like another car on file. Staff check it before it is published; keep going.</span></p>}
       <details className="lc__guide">
       <summary className="small"><b>Shot guide</b> (optional): take each angle with the camera</summary>
       <ol className="lc__grid">
@@ -149,19 +131,18 @@ export function ListingCapture({ initial, refresh = [] }: { initial: Capture; re
             <li key={s.code} className={`lc__shot${has ? ' is-done' : ''}`} data-shot={s.code}>
               <span className="lc__label"><b>{s.label}</b></span>
               {s.guide && <span className="small muted">{s.guide}</span>}
-              <span className="small">{busy === s.code ? 'Uploading' : has ? `Added${last?.status === 'processed' ? ', processed' : last?.background_status === 'original_used' ? ', kept as taken' : ''}` : 'Not taken (optional)'}</span>
+              <span className="small">{onWay.some((j) => j.args.shot === s.code) ? 'Sending' : has ? `Added${last?.status === 'processed' ? ', processed' : last?.background_status === 'original_used' ? ', kept as taken' : ''}` : 'Not taken (optional)'}</span>
               {c.may_upload && <span className="row lc__picks">
                 <label className="btn btn--ghost btn--sm lc__pick">
                   <span>{has && s.max_count === 1 ? 'Retake' : 'Take photo'}<span className="vh"> for {s.label}</span></span>
-                  <input className="vh" type="file" accept="image/jpeg,image/png" capture="environment" disabled={!!busy} data-testid={`shot-${s.code}`}
-                    onChange={(e) => { void upload(s.code, e.target.files?.[0]); e.target.value = ''; }} />
+                  <input className="vh" type="file" accept="image/jpeg,image/png" capture="environment" data-testid={`shot-${s.code}`}
+                    onChange={(e) => { add(e.target.files, s.code); e.target.value = ''; }} />
                 </label>
                 <label className="btn btn--quiet btn--sm lc__pick">
                   <span>From photos<span className="vh"> for {s.label}</span></span>
-                  <input className="vh" type="file" accept="image/jpeg,image/png" multiple={s.max_count > 1} disabled={!!busy} data-testid={`shot-pick-${s.code}`}
-                    onChange={(e) => { const f = e.target.files; if (s.max_count > 1 && f && f.length > 1) void addMany(f, s.code); else void upload(s.code, f?.[0]); e.target.value = ''; }} />
+                  <input className="vh" type="file" accept="image/jpeg,image/png" multiple={s.max_count > 1} data-testid={`shot-pick-${s.code}`}
+                    onChange={(e) => { add(e.target.files, s.code); e.target.value = ''; }} />
                 </label>
-                {failed[s.code] && <button className="btn btn--primary btn--sm" type="button" disabled={!!busy} onClick={() => void upload(s.code, failed[s.code])} data-testid={`shot-retry-${s.code}`}>Send again</button>}
               </span>}
             </li>
           );
@@ -169,7 +150,7 @@ export function ListingCapture({ initial, refresh = [] }: { initial: Capture; re
       </ol>
       </details>
       {!c.submitted && c.may_upload && <p>
-        <button className="btn btn--primary" type="button" disabled={pending || !!busy} onClick={submit} data-testid="listing-submit">{pending ? 'Submitting' : done === 0 ? 'Submit without photos (sample photos)' : 'Submit for listing'}</button>
+        <button className="btn btn--primary" type="button" disabled={pending || submitting} onClick={submit} data-testid="listing-submit">{pending ? 'Submitting' : submitting ? 'Submits when the photos arrive' : done === 0 && !onWay.length ? 'Submit without photos (sample photos)' : 'Submit for listing'}</button>
         {c.missing.length > 0 && <span className="small muted"> {done > 0 ? 'Can be added later' : 'Still needed'}: {c.missing.join(', ')}.</span>}
       </p>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}

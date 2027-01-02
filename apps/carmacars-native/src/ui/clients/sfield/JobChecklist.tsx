@@ -3,8 +3,11 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { color, motion, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Card, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
 import type { ClientComp } from '../types';
-import { useJobPhotos } from '@/photo-queue';
-import { FdIcon, failed, PhotosWaiting, useField, useJobPhoto } from './parts';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFile, queuePhoto, saveOf, useGroup, useSaved } from '@/photo-queue';
+import type { UploadFile } from '@/api/client';
+import { photoProblem, takePhoto } from '@/native';
+import { pickMedia } from '@/ui/account/media';
+import { FdIcon, failed, PhotosWaiting, useField } from './parts';
 
 // web/src/features/field/JobChecklist.tsx: the checklist of a detail, photo shoot, tracker install or removal, registry run,
 // recovery, other job, or a re-shoot. One card per step, each answer saved to the server as it is given (a phone that dies
@@ -20,8 +23,7 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: ReactNode }> = ({ p: {
   const c = j.checklist;
   const jobId = j.job.id;
   const { act } = useField();
-  const shoot = useJobPhoto();
-  const q = useJobPhotos(jobId);
+  const group = useGroup(jobId);
   const reduce = useReducedMotion();
   const [a, show] = useState<Record<string, Answer>>(c.answers ?? {});
   // the newest answers, also for a photo that took a while to arrive
@@ -30,7 +32,6 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: ReactNode }> = ({ p: {
   const fromServer = JSON.stringify(c.answers ?? {});
   useEffect(() => { setA({ ...latest.current, ...(JSON.parse(fromServer) as Record<string, Answer>) }); }, [fromServer]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
@@ -40,37 +41,48 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: ReactNode }> = ({ p: {
     const r = await act('checklist_save', { job: jobId, answers: { [key]: next[key] } });
     if (!r.ok) setMsg({ ok: false, text: failed(r) });
   };
-  const addPhoto = async (s: Step) => {
-    setBusy(s.key);
-    const r = await shoot(jobId, { seq: 500, shot: s.key, mode: 'raw' });
-    setBusy(null);
-    if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return; }
-    await save(s.key, { photos: [...(latest.current[s.key]?.photos ?? []), r.key] });
+  // REQ-1370: every photo is kept at once and sent in the background (src/photo-queue.ts); a step and Done wait for them
+  const tagged = (tag: string) => [...group.waiting, ...group.refused].filter((x) => x.fields.tag === tag && !x.error);
+  // Done already pressed stays pressed when more photos are added
+  const later = (done: boolean) => finishWhenSent(jobId, 'job-photos', { job: jobId, done: done || saveOf(jobId)?.args.done === true, answers: latest.current }, 'The job');
+  useSaved(jobId, (f) => { setMsg({ ok: true, text: f.args.done ? 'Done.' : 'Photos saved.' }); ctx.reload(); });
+  const keep = async (tag: string, seq: number, name: string, mode: 'raw' | 'photo', f: UploadFile, fields: Record<string, string> = {}) => {
+    const p = { job: jobId, seq, shot: name, fields: { tag, ...(mode === 'raw' ? { as: 'raw' } : {}), ...fields } };
+    // a step takes several; a retake of a shot takes the earlier one's place
+    const ok = tag.startsWith('step:') ? await queueFile(p, f) : await queuePhoto(p, f);
+    if (!ok) setMsg({ ok: false, text: NOT_KEPT });
+    return ok;
+  };
+  const addPhoto = async (s: Step, library?: boolean) => {
+    let files: UploadFile[] = [];
+    if (library) { const r = await pickMedia(20, false); if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return; } files = r.files; }
+    else { const r = await takePhoto(); if (!r.ok) { const why = photoProblem(r); if (why) setMsg({ ok: false, text: why }); return; } files = [r.shot]; }
+    await picking(jobId, async () => {
+      let some = false;
+      for (const f of files) { if (!(await keep(`step:${s.key}`, 500, s.key, 'raw', f))) break; some = true; }
+      // also when one could not be kept: those before it go on their step
+      if (some) later(false);
+    });
   };
   const shot = async (seq: number, name: string, reshoot: boolean) => {
-    setBusy(name);
-    const r = await shoot(jobId, { seq: reshoot ? 600 + seq : seq, shot: name, mode: reshoot ? 'raw' : 'photo' });
-    if (!r.ok) { setBusy(null); if (r.message) setMsg({ ok: false, text: r.message }); return; }
-    if (reshoot) {
-      const x = await act('reshoot_photo', { job: jobId, shot: name, bucket: 'condition-photos', path: r.key });
-      setBusy(null);
-      if (!x.ok) { setMsg({ ok: false, text: failed(x) }); return; }
-      ctx.reload();
-    } else setBusy(null);
+    const r = await takePhoto();
+    if (!r.ok) { const why = photoProblem(r); if (why) setMsg({ ok: false, text: why }); return; }
+    await picking(jobId, async () => { if (await keep(`${reshoot ? 'reshoot' : 'shot'}:${name}`, reshoot ? 600 + seq : seq, name, reshoot ? 'raw' : 'photo', r.shot,
+      { taken_at: r.shot.takenAt, width: String(r.shot.width), height: String(r.shot.height) })) later(false); });
   };
   const done = async () => {
     setMsg(null);
-    const left = q.waiting.length;
-    if (busy || left) { setMsg({ ok: false, text: `Wait for the photos to finish sending (${left || 1} left).` }); return; }
+    if (group.waiting.length || group.save) { later(true); setMsg({ ok: true, text: 'This is marked done by itself when the photos arrive. Keep the app open; you can go on.' }); return; }
     setPending(true);
     const r = await act<{ problems: number }>('complete_job', { job: jobId });
     setPending(false);
     if (!r.ok) { setMsg({ ok: false, text: failed(r) }); return; }
+    forgetGroup(jobId);
     setMsg({ ok: true, text: r.data.problems ? 'Done. Fleet has your problem notes.' : 'Done.' });
     ctx.reload();
   };
 
-  const isAnswered = (s: Step) => Boolean(a[s.key]?.v || a[s.key]?.photos?.length);
+  const isAnswered = (s: Step) => Boolean(a[s.key]?.v || a[s.key]?.photos?.length || tagged(`step:${s.key}`).length);
   const answered = c.steps.filter(isAnswered).length;
   const pct = Math.round((answered / Math.max(1, c.steps.length)) * 100);
   const bar = useRef(new Animated.Value(pct)).current;
@@ -106,13 +118,14 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: ReactNode }> = ({ p: {
       case 'number': return typed(s, 'Value', false, 'number-pad');
       case 'photos':
         return (<>
-          <Small>{(v.photos ?? []).length} photo(s) sent{s.min ? `; at least ${s.min}` : ''}.</Small>
-          <Button label={busy === s.key ? 'Sending' : 'Take a photo'} variant="outline" busy={busy === s.key} onPress={() => void addPhoto(s)} testID={`ck-${s.key}-photo`} />
+          <Small>{(v.photos ?? []).length} photo(s) sent{tagged(`step:${s.key}`).some((x) => group.waiting.includes(x)) ? ', more sending' : ''}{s.min ? `; at least ${s.min}` : ''}.</Small>
+          <Button label="Take a photo" variant="outline" onPress={() => void addPhoto(s)} testID={`ck-${s.key}-photo`} />
+          <Button label="From your photos" variant="outline" onPress={() => void addPhoto(s, true)} testID={`ck-${s.key}-pick`} />
         </>);
       case 'shots':
-        return <View>{j.shots.map((x) => shotRow(x.shot, nice(x.shot), (j.report?.photos ?? []).some((ph) => ph.shot === x.shot) || q.has(x.shot, x.seq), null, () => void shot(x.seq, x.shot, false), `ck-shot-${x.shot}`, busy === x.shot))}</View>;
+        return <View>{j.shots.map((x) => shotRow(x.shot, nice(x.shot), (j.report?.photos ?? []).some((ph) => ph.shot === x.shot) || group.has(x.shot, x.seq), null, () => void shot(x.seq, x.shot, false), `ck-shot-${x.shot}`, false))}</View>;
       case 'reshoot':
-        return <View>{(c.reshoot?.shots ?? []).map((x) => shotRow(x.shot, nice(x.shot), x.done, x.guide, () => void shot(x.seq, x.shot, true), `ck-reshoot-${x.shot}`, busy === x.shot))}</View>;
+        return <View>{(c.reshoot?.shots ?? []).map((x) => shotRow(x.shot, nice(x.shot), x.done, x.guide, () => void shot(x.seq, x.shot, true), `ck-reshoot-${x.shot}`, tagged(`reshoot:${x.shot}`).length > 0))}</View>;
       case 'listing':
         return listing ?? null; // drawn by the page already
       default:
@@ -137,7 +150,7 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: ReactNode }> = ({ p: {
       <PhotosWaiting job={jobId} />
       {c.missing.length > 0 ? <Small>Still to do: {c.missing.join('; ')}.</Small> : null}
       {msg ? <Appear><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></Appear> : null}
-      <Button label={pending ? 'Finishing' : 'Done: complete the job'} busy={pending} onPress={() => void done()} testID="job-complete" />
+      <Button label={pending ? 'Finishing' : 'Done: complete the job'} busy={pending} disabled={group.adding} onPress={() => void done()} testID="job-complete" />
     </View>
   );
 };

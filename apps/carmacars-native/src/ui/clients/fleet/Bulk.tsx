@@ -1,5 +1,5 @@
 // Mirrors web/src/features/old-photos/Bulk.tsx: Add old photos, the pile (5185), the handover photo catch-up (REQ-1120).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import { Appear, Button, Card, Check, Field, Notice, Wrap } from '@/ui/kit';
@@ -8,6 +8,7 @@ import type { ClientComp } from '../types';
 import { FUEL_EIGHTHS, RETURN_SURE, actionWords, checkWords, eighthsToPct, flagPills, groupByTime, isReturnDoubt, readyForAll, type Option, type Suggestion } from './web';
 import { Small, Select } from './parts';
 import { pickPhotos, useFleetUpload, type Picked } from './upload';
+import { NOT_KEPT } from '@/photo-queue';
 import { UploadList, useUploads, type Kind } from './useUploads';
 
 interface Pick { id: string; file: Picked; at: string | null; weak: boolean; gps: { lat: number; lng: number } | null }
@@ -31,22 +32,11 @@ export const Bulk: ClientComp<{ gapMinutes: number; lead?: boolean }> = ({ p }) 
   const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
   const [preview, setPreview] = useState<number[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const after = useRef<Record<string, { booking: string; kind: Kind; km: string; fuel: string; doneBy: string }>>({});
-  const up = useUploads();
+  const up = useUploads(() => setErr(NOT_KEPT));
   const groups = useMemo(() => groupByTime(picks, p.gapMinutes), [picks, p.gapMinutes]);
   const row = (i: number) => rows[i] ?? blank;
   const set = (i: number, r: Partial<Row>) => setRows((x) => ({ ...x, [i]: { ...(x[i] ?? blank), ...r } }));
   useEffect(() => { if (p.lead) void act<Array<{ id: string; name: string }>>('fn', 'fleet.fieldPeople').then((r) => { if (r.ok && Array.isArray(r.data)) setPeople(r.data); }); }, [p.lead]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // the readings and the tag go on the report once its photos are in
-  useEffect(() => {
-    for (const [k, a] of Object.entries(after.current)) {
-      const mine = up.items.filter((u) => u.booking === a.booking && u.kind === a.kind);
-      if (!mine.length || mine.some((u) => u.state !== 'done' && u.state !== 'failed') || !mine.some((u) => u.state === 'done')) continue;
-      delete after.current[k];
-      void act('ops', 'catchup_report_set', { booking: a.booking, kind: a.kind, odometer_km: a.km || null, fuel_pct: a.fuel === '' ? null : eighthsToPct(Number(a.fuel)), done_by: a.doneBy || null });
-    }
-  }, [up.items]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = async () => {
     const r = await pickPhotos({ many: true });
@@ -85,9 +75,10 @@ export const Bulk: ClientComp<{ gapMinutes: number; lead?: boolean }> = ({ p }) 
   const queue = (i: number, o: Option) => {
     const g = groups.find((x) => x.i === i)!;
     const r = row(i);
-    up.add(g.items.map((x) => ({ file: x.file, at: x.at })), o.booking_id, o.kind);
-    if (!o.needs_record && (r.km || r.fuel || r.doneBy)) after.current[`${o.booking_id}:${o.kind}`] = { booking: o.booking_id, kind: o.kind, km: r.km, fuel: r.fuel, doneBy: r.doneBy };
-    if (o.needs_record && r.doneBy) after.current[`${o.booking_id}:${o.kind}`] = { booking: o.booking_id, kind: o.kind, km: '', fuel: '', doneBy: r.doneBy };
+    // the readings and the tag go on the report once its photos are in (a report recorded just now has its readings)
+    const km = o.needs_record ? '' : r.km, fuel = o.needs_record ? '' : r.fuel;
+    up.add(g.items.map((x) => ({ file: x.file, at: x.at })), o.booking_id, o.kind,
+      km || fuel || r.doneBy ? { odometer_km: km || null, fuel_pct: fuel === '' ? null : eighthsToPct(Number(fuel)), done_by: r.doneBy || null } : undefined);
     set(i, { state: 'sent', msg: undefined });
   };
 

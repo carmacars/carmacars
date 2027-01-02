@@ -10,7 +10,7 @@ import { as, CarCardView, CARS, HOME, LimitsForm, LinkText, useGo, type OwnerCar
 
 // Cars (/owner/vehicles, web app/owner/vehicles/page.tsx): each car right now, its terms and the price limits; the
 // Bookings tab is its own screen (/owner/bookings), the cars of owners you referred a third tab.
-function AddCar({ onPress }: { onPress: () => void }) { useBarAct('add', { label: CARS.addVehicle, onPress }); return null; }
+function AddCar({ label, onPress }: { label: string; onPress: () => void }) { useBarAct('add', { label, onPress }); return null; }
 
 export default function OwnerCars() {
   const { api } = useApp();
@@ -27,7 +27,8 @@ export default function OwnerCars() {
   return (
     <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="owner-cars">
       <Stack.Screen options={{ title: CARS.title }} />
-      {d.partner ? null : <AddCar onPress={() => router.push('/list-your-car/apply' as never)} />}
+      {!d.partner ? <AddCar label={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} />
+        : d.cars.length ? <AddCar label={CARS.partnerAddCar} onPress={() => router.push('/owner/partner/add' as never)} /> : null}
       <Wrap style={{ marginBottom: space.md }}>
         {d.tabs.map((t) => <Chip key={t.key} label={t.label} on={t.key === shown} onPress={() => (t.key === 'bookings' ? router.push('/owner/bookings' as never) : setTab(t.key))} testID={`owner-cars-tab-${t.key}`} />)}
       </Wrap>

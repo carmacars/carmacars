@@ -4,6 +4,7 @@ import { getSettings } from '@/lib/site';
 import type { ACCOUNT_ROUTES } from '@/features/mobile-api/routes-account';
 import type { Ctx, Handler } from './routes';
 import { asUser, fail, ok, SR } from './reply';
+import { codeOf } from '@/features/mobile-api/respond';
 
 // REQ-844 slice 1: handlers for the renter's account pages and link pages (routes in src/features/mobile-api/routes-account.ts). Each is a thin call to what
 // the website already runs for the same page: a server action, a read of src/server, or an existing route. The link pages
@@ -20,7 +21,7 @@ const linkOf = (res: Response, missing = 'Not found.') => { const url = where(re
 async function passOn(res: Response) {
   const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (res.ok && j.ok !== false) { const data = { ...j }; delete data.ok; return ok(data); }
-  return { ...fail(res.status === 401 ? 'auth' : 'refused', S(j.message ?? j.error) || 'Not done. Try again.'), status: res.status >= 400 ? res.status : 400 };
+  return { ...fail(codeOf(res.status), S(j.message ?? j.error) || 'Not done. Try again.'), status: res.status >= 400 ? res.status : 400 };
 }
 /** The app's photo as the form the site's own upload reads, with extra fields. */
 async function formOf(req: Request, extra: Record<string, string> = {}): Promise<Request> {
@@ -85,15 +86,17 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
     const { POST } = await import('@/app/api/accident-media/route');
     return passOn(await POST(await formOf(c.req, { booking: c.params.booking! })));
   },
-  'account.accidentReport': async ({ body }) => {
+  'account.accidentReport': async (c) => {
+    const { body } = c;
     // the same check and the same payload as the site's form (features/accident-card/report.ts)
     const { draftPayload, draftProblem, emptyDraft } = await import('@/features/accident-card/report');
     const d = { ...emptyDraft(), ...(body.draft as object) } as ReturnType<typeof emptyDraft>;
     const problem = draftProblem(d);
     if (problem) return fail('invalid', problem);
-    return (await import('@/server/actions/accident')).renterAccidentReport(body.number, draftPayload(body.booking, d));
+    // REQ-1370: queued behind its photos and sent again after a lost answer, it is one report
+    return (await import('@/server/once')).onceFor(me(c).id, body.save_key, async () => (await import('@/server/actions/accident')).renterAccidentReport(body.number, draftPayload(body.booking, d)));
   },
-  'account.accidentMore': async ({ body }) => (await import('@/server/actions/accident')).renterAccidentMedia(body.number, body.incident, body.media),
+  'account.accidentMore': async (c) => (await import('@/server/once')).onceFor(me(c).id, c.body.save_key, async () => (await import('@/server/actions/accident')).renterAccidentMedia(c.body.number, c.body.incident, c.body.media)),
   // ---------------------------------------------------------------- /account/profile
   'account.profile': async (c) => {
     const u = me(c);

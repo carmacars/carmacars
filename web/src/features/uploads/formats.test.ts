@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fitScale, sourceKind, sourceProblem } from './formats.ts';
+import { once, TURN_MS, inTurn } from './once.ts';
 import { Outbox, Refused, type Entry, type Store } from './outbox-core.ts';
 
 test('every common format is known by its type or its name', () => {
@@ -113,4 +114,43 @@ test('another sign-in gets none of it, and a save keeps what was added while it 
   await box.add(file()); await tick();
   release(); await tick();
   assert.equal(box.group('g').length, 1, 'the later file stays');
+});
+
+test('REQ-1370: a listing\'s photos go one at a time (each is sorted by what is already there), other groups beside them', async () => {
+  let now = 0; const going: string[] = []; const ends: Array<() => void> = [];
+  const store: Store = { all: async () => [], put: async () => {}, del: async () => {} };
+  const box = new Outbox(store, () => ++now);
+  box.sender('s', (j) => { going.push(j.name); return new Promise((res) => ends.push(() => res({}))); });
+  const blob = new Blob(['x']);
+  for (const name of ['a', 'b']) await box.add({ group: 'listing:1', name, blob, sender: 's', args: { serial: '1' } });
+  await box.add({ group: 'other', name: 'c', blob, sender: 's', args: {} });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(going, ['a', 'c']);
+  ends[0]!(); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(going, ['a', 'c', 'b']);
+});
+
+test('REQ-1370: a file sent again after a lost answer is attached once; a refused one may be tried again', async () => {
+  const kept = new Map<string, unknown>(); let attached = 0; let ok = false;
+  const store = { seen: async (k: string) => (kept.has(k) ? { result: kept.get(k) } : null), record: async (k: string, r: unknown) => { if (!kept.has(k)) kept.set(k, r); } };
+  const send = (key: string) => once(store, key, async () => (ok ? { ok, id: ++attached } : { ok, id: 0 }));
+  await send('mfx1-abc123'); ok = true;
+  assert.deepEqual([await send('mfx1-abc123'), await send('mfx1-abc123')], [{ ok: true, id: 1 }, { ok: true, id: 1 }]);
+  await send('mfx1-other1'); await send('short'); await send('short');
+  assert.equal(attached, 4);
+});
+
+test('REQ-1370: two tries of one key at the same moment attach once; one that failed or never ended frees the key', async () => {
+  const kept = new Map<string, unknown>(); let attached = 0; let now = 0;
+  const store = { seen: async (k: string) => (kept.has(k) ? { result: kept.get(k) } : null), record: async (k: string, r: unknown) => { if (!kept.has(k)) kept.set(k, r); } };
+  const slow = async () => { await new Promise((r) => setTimeout(r, 5)); return { ok: true, id: ++attached }; };
+  const both = await Promise.all([once(store, 'mfx1-abc123', slow), once(store, 'mfx1-abc123', slow)]);
+  assert.equal(attached, 1);
+  assert.deepEqual(both.map((r) => (r as { code?: string }).code ?? 'ok').sort(), ['busy', 'ok']);
+  assert.deepEqual(await once(store, 'mfx1-abc123', slow), { ok: true, id: 1 });
+  await assert.rejects(once(store, 'mfx1-failed', async () => { throw new Error('down'); }));
+  assert.equal((await once(store, 'mfx1-failed', slow)).ok, true);
+  void inTurn(store, 'mfx1-stopped', () => new Promise<{ ok: boolean }>(() => {}), () => now); await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await inTurn(store, 'mfx1-stopped', slow, () => now)).ok, false);
+  now = TURN_MS + 1; assert.equal((await inTurn(store, 'mfx1-stopped', slow, () => now)).ok, true);
 });
