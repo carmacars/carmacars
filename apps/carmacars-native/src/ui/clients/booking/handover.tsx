@@ -2,6 +2,7 @@ import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
+import { useApp } from '@/app-state';
 import { locate } from '@/native';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, Notice, Wrap } from '@/ui/kit';
@@ -112,13 +113,16 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
 }
 
 // ---------------------------------------------------------------- the photos to reuse (shared with the Checklist)
-export type PreviewItem = { i: number; ok: boolean; label: string };
+export type PreviewItem = { i: number; ok: boolean; label: string; url?: string | null };
 export function ReusePreview({ items, from, readings, note, busy, onUse, onCancel, testId }: { items: PreviewItem[]; from: string; readings: string; note?: string; busy: boolean; onUse: () => void; onCancel: () => void; testId: string }) {
   const usable = items.filter((x) => x.ok).length;
+  const site = useApp().config?.site_url ?? 'https://carmacars.ca';
   return (
     <Appear><View testID={testId} accessibilityLabel="Photos to reuse" style={{ marginBottom: space.md }}>
       <Small><B>{usable} of {items.length} photos can be reused</B> from {from}. {readings}</Small>
-      <Wrap style={{ marginVertical: space.sm }}>{items.map((x) => <Badge key={x.i} label={x.ok ? x.label : `${x.label}: file not found`} tone={x.ok ? 'muted' : 'red'} />)}</Wrap>
+      <Wrap style={{ marginVertical: space.sm }}>{items.map((x) => (x.ok && x.url ? <View key={x.i} testID={`${testId}-item`} style={{ width: 96, gap: 2 }}>
+        <Image source={{ uri: new URL(x.url, site).toString() }} accessibilityLabel={x.label} contentFit="cover" style={{ width: 96, height: 72, borderRadius: radius.md, backgroundColor: color.field }} />
+        <Small>{x.label}</Small></View> : <Badge key={x.i} label={x.ok ? x.label : `${x.label}: file not found`} tone={x.ok ? 'muted' : 'red'} />))}</Wrap>
       {note ? <Hint>{note}</Hint> : null}
       <Button label={busy ? 'Copying the photos' : 'Use these photos'} busy={busy} disabled={!usable} hint={!busy && !usable ? 'None of the photos can be found' : undefined} onPress={onUse} testID={`${testId}-use`} />
       <Button label="Do not use" variant="outline" disabled={busy} onPress={onCancel} testID={`${testId}-cancel`} />
@@ -203,10 +207,10 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   };
   const showPreview = () => runReuse(async () => {
     setMsg(null);
-    const r = (await fn('booking.handoverReuse', { booking, kind, preview: true })) as Raw & { booking_number?: string | null; completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; angle: string | null; ok: boolean }> };
+    const r = (await fn('booking.handoverReuse', { booking, kind, preview: true })) as Raw & { booking_number?: string | null; completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; angle: string | null; ok: boolean; url?: string | null }> };
     if (!r.ok || !r.items) { setMsg({ ok: false, text: r.message ?? 'Nothing to reuse.' }); return; }
     const d = r.completed_at ? dayOf(r.completed_at) : '';
-    setPrev({ items: r.items.map((x) => ({ i: x.i, ok: x.ok, label: x.angle ? x.angle.replace(/_/g, ' ') : `Photo ${x.i + 1}` })),
+    setPrev({ items: r.items.map((x) => ({ i: x.i, ok: x.ok, url: x.url, label: x.angle ? x.angle.replace(/_/g, ' ') : `Photo ${x.i + 1}` })),
       from: kind === 'return' ? `this booking's check-in${d ? ` of ${d}` : ''}` : `the last check-out${r.booking_number ? ` (${r.booking_number})` : ''}${d ? ` of ${d}` : ''}`,
       readings: `Odometer ${typeof r.odometer_km === 'number' ? `${r.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof r.fuel_pct === 'number' ? `${r.fuel_pct}%` : 'not recorded'}.` });
   });

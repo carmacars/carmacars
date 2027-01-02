@@ -5,7 +5,7 @@ import { cash, day } from '@/logic/owner-money';
 import { openSite } from '@/native';
 import { space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, H1, Line, Notice, Pair, Screen, Small } from '@/ui/kit';
-import { Dl, MoneyRow } from '@/ui/owner-money';
+import { Dl, MoneyRow, PayoutWaitingBlock } from '@/ui/owner-money';
 import { FeeBreakdownCard } from '@/ui/owner-fees';
 import type { FeeBreakdown } from '../../../../../web/src/features/owner-fees/model.ts';
 import { STATEMENT, statementLine } from '../../../../../web/src/features/app-words/owner-money.ts';
@@ -23,7 +23,7 @@ interface StatementPage {
   fee_waived?: { at: string } | null;
   forecast?: { text?: string | null } | null;
   fees?: FeeBreakdown | null;
-  view: { period: string; lead?: string; partial: string | null; debit_day_text: string; modes: Record<string, string> };
+  view: { period: string; lead?: string; partial: string | null; debit_day_text: string; modes: Record<string, string>; waiting?: Array<{ code: string; label: string; href: string }> };
 }
 const c = (v?: number) => (v === undefined || v === null ? '' : cash(v));
 const Lines = ({ lines }: { lines: Line[] }) => <>{lines.map((l) => { const w = statementLine(l, c, day); return <MoneyRow key={l.id} title={w.title} amount={c(l.amount_cents)} meta={w.detail} />; })}</>;
@@ -48,6 +48,7 @@ export default function StatementScreen() {
         <Text style={[type.label, { marginBottom: space.xs }]}>{STATEMENT.kicker(st.statement_number, st.is_final)}</Text>
         <H1>{s.view.period}</H1>
         <Small style={{ marginBottom: space.md }}>{s.view.lead ?? STATEMENT.lead(day(st.payout_date), s.view.debit_day_text)}</Small>
+        <PayoutWaitingBlock steps={s.view.waiting} />
         {s.view.partial ? <Notice>{s.view.partial}</Notice> : null}
         {s.fee_waived ? <Notice>{STATEMENT.feeWaived}</Notice> : null}
         {s.forecast?.text ? <Small style={{ marginBottom: space.md }}>{s.forecast.text}</Small> : null}
