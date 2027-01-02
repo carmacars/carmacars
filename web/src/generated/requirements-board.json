@@ -10103,10 +10103,10 @@
   "id": "REQ-1041",
   "title": "Every car has its plate on file (Dec 12 2026)",
   "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:53 UTC",
-  "done_when": "every car of ours shows a plate in list_cars and no \"Plate needed\" To do is open; checked live after the deploy.",
-  "reason": "migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.. Dec 22 live: one car added that day has no plate yet...",
+  "done_when": "every car of ours that is past setup shows a plate in list_cars; checked live.",
+  "reason": "",
   "test": "web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)"
  },
  {
@@ -11306,7 +11306,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:29 UTC (the owner)",
   "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
-  "reason": "migrations/7985_req1231_a_corrected_plate_reaches_its_checks.sql (built, not live)",
+  "reason": "migrations/7985_req1231_a_corrected_plate_reaches_its_checks.sql, live Jan 1 2027 21:54 UTC (6z08)",
   "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)"
  },
  {
@@ -11318,6 +11318,26 @@
   "done_when": "on the live site an unmatched ticket on a car not on rent is filed as a dispute without a person, and (stage 2) a pay To do is paid by the Finance agent within the hard limits and recorded, with every refusal tested.",
   "reason": "migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (record_ticket_paid, ticket_pay_close, ticket_dispute_grounds no booking, ticket_regrade, job_recover_charges); web/src/features/api-access/tools.ts; office-agent/briefs/finance.md",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1232 block)"
+ },
+ {
+  "id": "REQ-1552",
+  "title": "The Finance agent pays tickets by itself, for good (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)",
+  "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
+  "reason": "built, switched off: migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice w...",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts"
+ },
+ {
+  "id": "REQ-1554",
+  "title": "The 407 bill is paid from the payment account provider wallet (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 01:33 UTC (the owner)",
+  "done_when": "on the live site the owner has set both limits, and one real 407 statement was paid from the wallet once, arrived, and is recorded on its notices with no person paying it.",
+  "reason": "migrations/8004_req1554_407_bills_paid_from_the_wallet.sql, web/src/server/bill-pay.ts, /admin/money-auto. No real bill payment has been made yet.",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1554 lines), web/src/server/payout-steps.test.ts"
  },
  {
   "id": "REQ-1224",

@@ -395,6 +395,7 @@ def build():
         f'Press {B("Read it")}. Then check each line beside the notice and fix what was read wrong.',
         f'Press {B("Checked against the notice")} on each line ({B("Leave out")} to skip one), then {B("Save as checked")} and {B("Confirm and import")}.',
     ], shot=S('va-finance/04-tolls-read-desktop', 210, 60, 1440, 640, pins=[(2, 450, 316), (3, 260, 436), (4, 260, 580)]))
+    g.tip('When an Admin has turned it on, forward a ticket or camera notice (PDF or photo) from your own work email to tickets@in.carmacars.ca: it is read by itself. A photo from a renter\'s return arrives the same way. You get a To do only for one to check.')
     g.tip(f'In the work queue, {B("Match again")} retries the match after a fix, and {B("Dispute")} marks a notice you think is wrong. '
           'Renters matched with high confidence are charged at import, with the notice and our fee.')
     g.figure(S('va-finance/03-tolls-desktop', 210, 120, 1440, 660, pins=[(1, 500, 186)]),

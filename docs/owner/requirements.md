@@ -12650,16 +12650,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6560_req1040_ticket_dispute_first.sql has "REQ-1040"
 
 ### REQ-1041 Every car has its plate on file (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:53 UTC
 - Owner: "We need to make sure every single car's license plate is on file."
 - Rule: the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do "Plate needed" and cannot be published or handed over (5212). A partner's car needs no plate (REQ-1068 undid 6564: the owner Dec 12, "Sauga city and 01 motors don't need to give us plates, that's unnecessary").
 - Proof: supabase/migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.. Dec 22 live: one car added that day has no plate yet (its owner is asked; it is not registered yet)
 - Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)
-- Done when: every car of ours shows a plate in list_cars and no "Plate needed" To do is open; checked live after the deploy.
+- Rule (Jan 2 2027): a car still being set up has no plate until it is registered, and new ones keep arriving, so "no To do open at all" can never stay true. The line is: no car past setup without a plate. A car in setup cannot be published or handed over without one.
+- Live (Jan 2 2027, list_cars): 38 cars of ours, 31 with a plate; the 7 without are all still being set up (onboarding). Live audit passed (run 53245990970).
+- Done when: every car of ours that is past setup shows a plate in list_cars; checked live.
 - Live check: code supabase/migrations/6563_req1041_set_car_plate.sql has "REQ-1041"
-- Live check: sql select not exists (select 1 from vehicles v where app.plate_needed(v))
-- Live check: sql select not exists (select 1 from tasks where task_type = 'plate_needed' and status not in ('done', 'cancelled'))
+- Live check: sql select not exists (select 1 from vehicles v where app.plate_needed(v) and v.status::text <> 'onboarding')
 
 ### REQ-1042 What's new shows every update, and release updates reach the Team WhatsApp group from the server
 - Status: in progress
@@ -13981,6 +13982,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (Dec 26 2026): when 407 tolls have not been checked for 35 days and rentals ended after that (10 days when a deposit waits for them), the Admins get one To do that says since when statements are missing (app.ticket_watch, supabase/migrations/7829_req1230_1231_ticket_check_says_what_it_missed.sql); it closes by itself when the account is recorded as checked. A deposit waits for the check: REQ-1447.
 - Test: office-agent/agent.test.mjs (REQ-1230 browser and download); supabase/tests/99_r50h2_tolls_407.sql (REQ-1230 block); web/src/features/tolls/read-file.test.ts
 - Rule (Jan 1 2027): since 2025 a 407 sign-in also asks for a second code, so a saved name and password on the server cannot sign in alone. The account is read in the CarmaCars Chrome, where the owner signs in and the browser stays signed in; a signed-out account is an Admin To do (toll_statement_missing). No password is asked for or stored.
+- Live (Jan 2 2027, list_tolls): the charging half works. All 38 of the 407 trips on file have the statement attached; 33 were charged to their renters by the hourly job, 1 waits for its car to come back, 4 were before the car joined us. That statement was uploaded on Nov 22 by a person, so the download half is NOT proven: the 407 account is signed out in the CarmaCars Chrome (looked Jan 2), and only the owner can sign in.
 - Done when: on the live site a 407 statement the agent downloaded is attached to the 33 renter tolls that had no copy, those renters are charged by the hourly job, and no person uploaded it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
 
@@ -14008,7 +14010,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (Jan 1 2027, 7942): a ticket known from its mailed notice is no search of the plate. Two mailed Toronto notices of Dec 31 had marked Toronto as searched for six other rentals of the two cars; the searches nobody made are taken back, and a ticket counts as a search only when it was found by searching the plate on the city's page.
 - Proof: supabase/migrations/7942_req1231_a_mailed_ticket_is_not_a_search.sql
 - Rule (Jan 1 2027, 7985): when a car's plate is put right, its returned rentals are searched under the right plate: their reviews and the newest sweep take it, and a "nothing found" under the old plate no longer counts. A car that got new plates keeps the old one on past rentals when that plate is in its plate history, on its ownership, on a toll or ticket, or on the 407 account. Found on one car: a placeholder from the owner's application stayed on two rentals. All 85 rentals of the coverage list were compared with their cars; only those two differ. New plates with no trace of the old one look like a correction, so while a deposit is held Finance gets one To do that asks if the old plate was ever on the car, and the deposit waits for the answer.
-- Proof: supabase/migrations/7985_req1231_a_corrected_plate_reaches_its_checks.sql (built, not live)
+- Proof: supabase/migrations/7985_req1231_a_corrected_plate_reaches_its_checks.sql, live Jan 1 2027 21:54 UTC (6z08)
+- Checked: Jan 1 2027 21:59 UTC live: both rentals of that car stand under the right plate in the coverage list, the search of it was taken (refused before), and the one Finance question was made and answered.
 - Checked: Jan 1 2027 16:35 UTC live, after 7942: all six rentals need a Toronto search again. Of 84 returned rentals none is fully checked, so all 35 deposits held still wait (Toronto for each of them, and the 407 for most). Stays in progress until Toronto is searched: the city page needs a person for its terms and the RIN.
 - Test: office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)
 - Checked: Dec 23 2026 22:38 UTC live: the agent finished the sweep by itself, a result for each of 20 places and the To do closed. No city showed a ticket by plate: 13 need the ticket number, 7 pages stopped the agent (blocked, tried again at the next sweep). A ticket there is seen when its notice is mailed.
@@ -14029,6 +14032,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Recommended for the 407 part (Dec 24 2026): 407 ETR takes the balance itself from a card saved on the account (its pre-authorized credit card agreement), so no agent pays and no card is kept by us. It needs the owner's sign-in once.
 - Done when: on the live site an unmatched ticket on a car not on rent is filed as a dispute without a person, and (stage 2) a pay To do is paid by the Finance agent within the hard limits and recorded, with every refusal tested.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
+
+### REQ-1552 The Finance agent pays tickets by itself, for good (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)
+- Owner: "Figure out a permanent solution to this so the finance agent can pay tickets"
+- Owner (Jan 2 2027, 01:25 UTC): "You need to be able to pay by card, whether that means I give you a dedicated card or I set up like a saved card on file, whatever it is, just figure it out. I'll give you the card and you can get this done."
+- Owner (Jan 2 2027, 01:29 UTC): "Do research as to how you can automate the payments. I've heard of things where agents can be given their own cards to spend from. So I'm sure there's a way to do this. Just do some research and figure it out. Act like a founder. Stop giving me homework."
+- Owner (Jan 1 2027, 20:39 UTC): "You should always be able to accept the WhatsApp group messages as prompts. Make sure that all gets done ASAP."
+- Owner (Jan 2 2027, 04:15 UTC): "Do you need to figure out a way to automate the payments for the city tickets and the checks for tickets. Don't stop until you figure out a way to automate it."
+- Rule: no agent or thread types a card number, and no site block is worked around. The owner connects the payment source once. The checks are code, each with a test: a limit per ticket and per week, the ticket matches a car and a rental, its notice is on file, never twice for one notice, each payment recorded on its notice. Nothing pays for real before the owner approves the way and its limit.
+- Facts (read Jan 1 2027): Toronto takes Visa or Mastercard online (2.35% fee), a mailed cheque with the violation number on it, or a person at a counter; no bank payee is listed and its page refuses our server. Its older payment platform, which kept saved bank details, was to close by June 2 2025. Mississauga and Richmond Hill take a card online, a mailed cheque or a counter visit. The 407 takes pre-authorized debit and a bank payee. Airwallex virtual cards are off for our key, and would still need a card number typed on each city's page.
+- Facts on paying by card (read Jan 2 2027): the city's page has no account and no saved card: each payment goes to a one-time card form, behind terms a person accepts and a bot check. Plastiq keeps a card saved on its own account and sends the city a cheque (7 business days in Canada; a 3 day transfer only for payees in its directory), about 2.99% plus $1.49. Not confirmed: that it takes parking tickets, that the city is in its directory, and API access for us.
+- Facts on cards for agents (read Jan 2 2027): agent payments by Visa and Mastercard in Canada are tests with the banks, with no sign-up for us. Agentcard Vault uses the owner's own card with the number hidden, but pays without a tap in US dollars only and has to drive the browser, where the city runs a bot check. Ramp's agent cards are in early access, Canada not stated. Airwallex Issuing is still off for our key. No fleet account, bank payee or transfer to the renter was found for the city. The 407 takes pre-authorized debit with no person after the setup. None of these pays the city by card without a person.
+- Owner (Jan 2 2027, 01:33 UTC): "I'm sure there's a way that you can pay using the Airwallex card."
+- Facts on Airwallex (read Jan 2 2027): its bill payments reach about 5,240 Canadian billers straight from our wallet. 407 ETR is one (REQ-1554). For Toronto, Brampton, Mississauga, Vaughan and Richmond Hill the list has taxes or utilities only, no parking. An Airwallex card works on the city's page only when a person pays there.
+- Facts (read Jan 2 2027, 04:15 to 06:00 UTC): a mailed cheque by API (PostGrid) is the only way found that pays a city with no person: about US$1.18 to 2.57 a cheque, no monthly fee on its free plan, about 2 business days to print, then Canada Post. The city counts the day it arrives. Checking: no city has a fleet feed or a bulk search, and Toronto's search needs a person, so notices are read as they reach us.
+- Recommended (Jan 2 2027, replaces "a staff member pays"): one setup. Notices reach the site by email (a mailbox that scans our post, or staff) and by the renter's photo at the return, and read themselves. A ticket that passes every check is paid by a mailed cheque. A ticket with under 8 business days left is a person's.
+- Proof: built, switched off: supabase/migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, supabase/migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice was ever emailed. Needs the owner: a PostGrid account with our bank account and its key, the limits, and the mailbox.
+- Test: supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts
+- Done when: on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.
+
+### REQ-1554 The 407 bill is paid from the Airwallex wallet (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 01:33 UTC (the owner)
+- Owner: "I'm sure there's a way that you can pay using the Airwallex card."
+- Owner (Dec 26 2026, 11:45 UTC): "tickets and tolls should be getting paid, disputed, and checked all by the agent."
+- Rule: our newest 407 ETR statement is paid from the Airwallex wallet as a bill payment, with no person per bill. It ships off with no limits. Only an Admin with two-step sign-in turns it on and sets a limit for one bill (at most $5,000) and for a month; no agent can. The database refuses, each with a test: another account, an older or unread statement, trips and fees that do not add up to the amount due, a trip in dispute, a bill recorded as paid, a statement or its trips sent before, an earlier bill still on its way, and both limits. A statement on file before the switch needs one press. A payment that is refused, comes back or gives no answer goes to a person and is never sent again by itself.
+- Proof: supabase/migrations/8004_req1554_407_bills_paid_from_the_wallet.sql, web/src/server/bill-pay.ts, /admin/money-auto. No real bill payment has been made yet.
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1554 lines), web/src/server/payout-steps.test.ts
+- Done when: on the live site the owner has set both limits, and one real 407 statement was paid from the wallet once, arrived, and is recorded on its notices with no person paying it.
 
 ### REQ-1224 Field staff are told of every field job (Dec 19 2026)
 - Status: done

@@ -28,9 +28,9 @@ export default {
     // answer, but a failed payment or a suspension warning is seen (they were dropped here from Dec 11 to 25).
     // not set up yet: a temporary failure (the sender retries), never a bounce
     if (!env.INBOUND_EMAIL_SECRET || !env.INBOUND_URL) throw new Error('inbound email: the forwarder has no secret or address yet');
-    // REQ-977 (6463): receipts@ carries phone photos (2 to 25 MB). The message is streamed to the server unread, so the
+    // REQ-977 (6463), REQ-1552: receipts@ and tickets@ carry phone photos (2 to 25 MB). The message is streamed to the server unread, so the
     // free plan's 10 ms of CPU is never spent on it; the envelope and the exact size are signed (TLS carries the body).
-    if (/^receipts@/i.test(message.to)) {
+    if (/^(receipts|tickets)@/i.test(message.to)) {
       if (message.rawSize > MAX_RECEIPT_BYTES) { message.setReject('Message too large'); return; }
       const t = Math.floor(Date.now() / 1000);
       const signature = `t=${t},v1=${await hmacHex(env.INBOUND_EMAIL_SECRET, `${t}\n${message.from}\n${message.to}\nstream:${message.rawSize}`)}`;

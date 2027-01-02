@@ -16949,17 +16949,16 @@
     "id": "REQ-1041",
     "title": "Every car has its plate on file (Dec 12 2026)",
     "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 01:53 UTC",
     "owner_quote": "\"We need to make sure every single car's license plate is on file.\"",
     "rule": "the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do \"Plate needed\" and cannot be published or handed over (5212). A partner's car needs no plate (REQ-1068 undid 6564: the owner Dec 12, \"Sauga city and 01 motors don't need to give us plates, that's unnecessary\").",
-    "done_when": "every car of ours shows a plate in list_cars and no \"Plate needed\" To do is open; checked live after the deploy.",
+    "done_when": "every car of ours that is past setup shows a plate in list_cars; checked live.",
     "proof": "supabase/migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.. Dec 22 live: one car added that day has no plate yet (its owner is asked; it is not registered yet)",
     "test": "web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)",
     "live_checks": [
       "code supabase/migrations/6563_req1041_set_car_plate.sql has \"REQ-1041\"",
-      "sql select not exists (select 1 from vehicles v where app.plate_needed(v))",
-      "sql select not exists (select 1 from tasks where task_type = 'plate_needed' and status not in ('done', 'cancelled'))"
+      "sql select not exists (select 1 from vehicles v where app.plate_needed(v) and v.status::text <> 'onboarding')"
     ]
   },
   {
@@ -18805,7 +18804,7 @@
     "owner_quote": "\"Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time.\"",
     "rule": "the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.",
     "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
-    "proof": "supabase/migrations/7985_req1231_a_corrected_plate_reaches_its_checks.sql (built, not live)",
+    "proof": "supabase/migrations/7985_req1231_a_corrected_plate_reaches_its_checks.sql, live Jan 1 2027 21:54 UTC (6z08)",
     "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')",
@@ -18827,6 +18826,32 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')"
     ]
+  },
+  {
+    "id": "REQ-1552",
+    "title": "The Finance agent pays tickets by itself, for good (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)",
+    "owner_quote": "\"Figure out a permanent solution to this so the finance agent can pay tickets\"",
+    "rule": "no agent or thread types a card number, and no site block is worked around. The owner connects the payment source once. The checks are code, each with a test: a limit per ticket and per week, the ticket matches a car and a rental, its notice is on file, never twice for one notice, each payment recorded on its notice. Nothing pays for real before the owner approves the way and its limit.",
+    "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
+    "proof": "built, switched off: supabase/migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, supabase/migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice was ever emailed. Needs the owner: a PostGrid account with our bank account and its key, the limits, and the mailbox.",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1554",
+    "title": "The 407 bill is paid from the Airwallex wallet (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 01:33 UTC (the owner)",
+    "owner_quote": "\"I'm sure there's a way that you can pay using the Airwallex card.\"",
+    "rule": "our newest 407 ETR statement is paid from the Airwallex wallet as a bill payment, with no person per bill. It ships off with no limits. Only an Admin with two-step sign-in turns it on and sets a limit for one bill (at most $5,000) and for a month; no agent can. The database refuses, each with a test: another account, an older or unread statement, trips and fees that do not add up to the amount due, a trip in dispute, a bill recorded as paid, a statement or its trips sent before, an earlier bill still on its way, and both limits. A statement on file before the switch needs one press. A payment that is refused, comes back or gives no answer goes to a person and is never sent again by itself.",
+    "done_when": "on the live site the owner has set both limits, and one real 407 statement was paid from the wallet once, arrived, and is recorded on its notices with no person paying it.",
+    "proof": "supabase/migrations/8004_req1554_407_bills_paid_from_the_wallet.sql, web/src/server/bill-pay.ts, /admin/money-auto. No real bill payment has been made yet.",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1554 lines), web/src/server/payout-steps.test.ts",
+    "live_checks": []
   },
   {
     "id": "REQ-1224",

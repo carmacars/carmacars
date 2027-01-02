@@ -245,8 +245,9 @@ const worker = {
     const raw = await new Response(message.raw).text();
     const auth = `Bearer ${await workerToken(secret)}`;
     // REQ-977 (6463): receipt photos from staff, as in routeInbound (src/lib/platform/inbound-email.ts)
-    if (/^receipts@/i.test(message.to)) {
-      const rr: Response = await handler.fetch(new Request(`${base.replace(/\/$/, '')}/api/inbound/receipts`, {
+    const files = /^(receipts|tickets)@/i.exec(message.to)?.[1]?.toLowerCase();
+    if (files) {
+      const rr: Response = await handler.fetch(new Request(`${base.replace(/\/$/, '')}/api/inbound/${files}`, {
         method: 'POST', body: raw, headers: { authorization: auth, 'content-type': 'message/rfc822', 'x-envelope-from': message.from, 'x-envelope-to': message.to }
       }), env, ctx);
       if (rr.status === 413) { message.setReject('Message too large'); return; }

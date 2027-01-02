@@ -35,7 +35,10 @@ const relaxedHeader = (raw: string): string => {
 };
 const canonBody = (body: string, how: string): string => {
   const b = how === 'relaxed' ? body.split('\r\n').map((l) => l.replace(/[ \t]+/g, ' ').replace(/ $/, '')).join('\r\n') : body;
-  const cut = b.replace(/(?:\r\n)+$/, '');
+  // from the end, never a pattern: a long run of blank lines in the middle would hold the whole site up (REQ-1552)
+  let end = b.length;
+  while (b.endsWith('\r\n', end)) end -= 2;
+  const cut = b.slice(0, end);
   return cut ? `${cut}\r\n` : how === 'relaxed' ? '' : '\r\n';
 };
 const tagsOf = (value: string): Record<string, string> => Object.fromEntries(value.split(';').map((t) => {
@@ -95,15 +98,26 @@ export async function interacSigned(raw: string, txt: Txt = resolveTxt): Promise
 
 /** REQ-1545: signed by the sender's own domain and unchanged (aligned as DMARC does it: the domain, its parent or a part of it). An
  *  insurer's figures are saved by themselves only then: anyone can write an insurer's address in From. */
-export async function senderSigned(raw: string, txt: Txt = resolveTxt): Promise<boolean> {
+export const senderSigned = async (raw: string, txt: Txt = resolveTxt): Promise<boolean> => (await signedSender(raw, txt)) !== null;
+
+/** REQ-1552: the address in From as written, signed or not, read from the headers alone: to turn a stranger away before any work. */
+export const claimedSender = (raw: string): string | null => {
+  const { headers } = split(raw.slice(0, 65_536).split(/\r?\n\r?\n/, 1)[0]!);
+  const from = headers.filter((h) => h.name === 'from');
+  return from.length === 1 ? addressOf(from[0]!.raw) : null;
+};
+
+/** REQ-1552: the address in From when its own domain signed the message, else null: never the envelope, which anyone can write. */
+export async function signedSender(raw: string, txt: Txt = resolveTxt): Promise<string | null> {
   const { headers, body } = split(raw);
-  for (const n of ['from', 'subject']) if (headers.filter((h) => h.name === n).length !== 1) return false;
-  const from = addressOf(headers.find((h) => h.name === 'from')!.raw)?.split('@')[1];
-  if (!from) return false;
+  for (const n of ['from', 'subject']) if (headers.filter((h) => h.name === n).length !== 1) return null;
+  const sender = addressOf(headers.find((h) => h.name === 'from')!.raw);
+  const from = sender?.split('@')[1];
+  if (!from) return null;
   const sigs = headers.filter((h) => h.name === 'dkim-signature').filter((h) => {
     const d = (tagsOf(h.raw.slice(h.raw.indexOf(':') + 1).replace(/\r\n/g, '')).d ?? '').toLowerCase();
     return d.includes('.') && (d === from || from.endsWith(`.${d}`) || d.endsWith(`.${from}`));
   });
-  for (const s of sigs.slice(0, 5)) if ((await checkOne(s, headers, body, txt)).ok) return true;
-  return false;
+  for (const s of sigs.slice(0, 5)) if ((await checkOne(s, headers, body, txt)).ok) return sender;
+  return null;
 }
