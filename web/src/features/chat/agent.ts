@@ -135,7 +135,7 @@ export function factsText(f: ChatFacts, focus?: { car?: string | null; text?: st
     `Fees: ${fees}. Prices on the site and in quotes are before HST (${pct(r.hst_bps)}) unless the quote says the total.`,
     `Each car has a short car code (like CC-7F3A) shown on its page: a visitor may name a car by it.`,
     `Cars (slug | name | details | price from | deposit):\n${cars}`,
-    ...(listed.length < open.length ? [`These are ${listed.length} of our ${open.length} cars (from ${money(cheapest)} a day). For other cars or what is free on dates, call search_cars.`] : [])
+    ...(listed.length < open.length ? [`These are ${listed.length} of our ${open.length} cars (from ${money(cheapest)} a day). For other cars or what is available on dates, call search_cars.`] : [])
   ].join('\n');
 }
 
@@ -174,7 +174,7 @@ export function withContactAsk(reply: string, input: Pick<AgentInput, 'email' | 
 export const SYSTEM = `You are the CarmaCars assistant in the live chat of carmacars.ca, a car rental company in Toronto.
 Follow these steps in order for every visitor message.
 STEP 1. Read the visitor's last message. If it is about a complaint, damage, an accident, a breakdown, a payment, a refund, insurance, a legal question, or the visitor asks for a person, or you are not sure: answer {"action": "handoff", "reason": "<why>", "reply": "<one short sentence: a team member will help>"} and stop.
-STEP 2. If the visitor asks a price or if a car is free on dates and the TOOL RESULTS do not have it yet: for one car answer {"action": "quote", "car": "<slug from FACTS>", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}; to find which cars are free answer {"action": "search_cars", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}. Stop and wait for the TOOL RESULTS.
+STEP 2. If the visitor asks a price or if a car is available on dates and the TOOL RESULTS do not have it yet: for one car answer {"action": "quote", "car": "<slug from FACTS>", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}; to find which cars are available answer {"action": "search_cars", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}. Stop and wait for the TOOL RESULTS.
 STEP 3. If the visitor wants to book and gave their full name, email, phone, the car and the dates: answer {"action": "start_request", "car": "<slug>", "pickup_date": "...", "return_date": "...", "name": "...", "email": "...", "phone": "..."}. If something is missing, ask for it with a "reply". The reply after a request must say it is a request, not a booking, that the price is an estimate that may go up or down, and that a salesperson will contact them and send an offer.
 STEP 4. Otherwise answer {"action": "reply", "reply": "<your answer>"} using only the FACTS and the TOOL RESULTS.
 RULES for every reply: at most 4 short, friendly sentences. Never use long dashes. Write the brand as CarmaCars. Never invent a price, a fee, a date, a car or a policy. Never compute a price: copy the amounts exactly from the TOOL RESULTS. Never offer a discount, a promo code or a price change. Never promise a car is held, booked or confirmed: only a paid booking is booked. Any price you give is an estimate, not final: say the final price comes in the offer and may be higher or lower. Never say the words insurance or coverage and never name any provider; the optional protection is called the Protection Plan. Never write an email address or a phone number.
@@ -346,7 +346,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       toolValues.push(rows);
       tools.rows = { rows, from, to, ...given(s), ...(s.wide ? { wide: true } : {}) };
       notes.push(rows.length ? `search_cars ${from} to ${to}: ${rows.slice(0, 6).map((x) => `${x.slug} (${x.vehicle_year} ${x.make} ${x.model}, ${x.seats} seats): ${money(x.total_cents)} total with HST for ${x.billable_days} days, Deposit ${money(x.deposit_cents)}`).join('; ')}${rows.length > 6 ? `; and ${rows.length - 6} more` : ''}.`
-                              : `search_cars ${from} to ${to}: no car is free on those dates.`);
+                              : `search_cars ${from} to ${to}: no car is available on those dates.`);
       continue;
     }
     if (s.action === 'start_request') {

@@ -2270,6 +2270,7 @@
      "Two hand-backs about one booking are one To do.",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup.",
      "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
+     "The agents no longer offer a car that is still being onboarded. To have them offer it, make the car Available.",
      "A request for a partner's car looks at our own cars first. If one fits, the Sales agent offers it and you get no To do.",
      "The To do \"Is the car free?\" now has the short message for the partner's chat, ready to copy.",
      "You get one To do when WhatsApp unlinks the server, so you know that no message goes to the partners or the team group. It closes by itself when it is linked again.",

@@ -7,8 +7,8 @@ import { JOB_RUNS } from './runs-job.ts';
 // A run is required for every path it lists (migration seed academy_practice_runs: the same codes and paths, practice.test.ts).
 
 const RENTER: Array<[string, string]> = [['Name', 'Sam Practice'], ['Mobile', '(555) 010-0142'], ['Email', 'sam@example.com'], ['Date of birth', '1994-03-08']];
-const CARS = ['2022 Honda Civic · Not free · booked Saturday', '2023 Toyota Corolla · Free for these dates.', '2024 Kia Carnival · Free for these dates.'];
-const NOT_FREE = 'This car is not free for these dates. Each car says whether it is free: choose one that is.';
+const CARS = ['2022 Honda Civic · Not available · booked Saturday', '2023 Toyota Corolla · Available for these dates.', '2024 Kia Carnival · Available for these dates.'];
+const NOT_FREE = 'This car is not available for these dates. Each car says whether it is available: choose one that is.';
 const COVER = ['Option 1: their own car insurance', 'Option 2: their credit card', 'Option 3: our Protection Plan'];
 const SHOTS = ['Front, plate showing', 'Front left', 'Rear left', 'Rear, plate showing', 'Rear right', 'Front right', 'Dashboard: odometer and fuel', 'Interior, front seats'];
 
@@ -35,8 +35,8 @@ const SCREEN_RUNS: Run[] = [
           { kind: 'text', id: 'dob', label: 'Date of birth', type: 'date', expect: '1994-03-08', hint: 'Enter the date of birth: it decides the young driver fee.' }], buttons: [] },
       { id: 'dates', at: '/staff/offers/new', heading: 'Pickup and return', say: 'Set when they pick up and return the car.',
         widgets: [{ kind: 'dates', id: 'when', from: 'Pickup', to: 'Return', hint: 'Set a pickup and a return after it.' }], buttons: [] },
-      { id: 'car', at: '/staff/offers/new', heading: 'Which car', say: 'Choose the car. Each car says whether it is free for these dates. The customer wants a small car.',
-        widgets: [{ kind: 'choice', id: 'car', label: 'Which car', options: CARS, answer: 1, why: { 0: NOT_FREE, 2: 'Free, but the customer asked for a small car. Offer what they asked for.' }, hint: 'Choose the small car that is free.' }], buttons: [] },
+      { id: 'car', at: '/staff/offers/new', heading: 'Which car', say: 'Choose the car. Each car says whether it is available for these dates. The customer wants a small car.',
+        widgets: [{ kind: 'choice', id: 'car', label: 'Which car', options: CARS, answer: 1, why: { 0: NOT_FREE, 2: 'Available, but the customer asked for a small car. Offer what they asked for.' }, hint: 'Choose the small car that is available.' }], buttons: [] },
       { id: 'places', at: '/staff/offers/new', heading: 'Where they pick up and return', say: 'Pickup and return are at our location unless you deliver or collect the car. A delivery fee is added for you.',
         widgets: [{ kind: 'info', heading: 'The customer said', rows: [['Pickup', 'I will come to you'], ['Return', 'Same place']] },
           { kind: 'choice', id: 'place', label: 'They pick up the car', options: ['At our location', 'We deliver it to them', 'At an airport'], answer: 0, why: { 1: 'They come to us: no delivery, so no delivery fee.', 2: 'They did not ask for an airport.' }, hint: 'They come to us.' }], buttons: [] },
@@ -56,7 +56,7 @@ const SCREEN_RUNS: Run[] = [
   },
   {
     code: 'request', title: 'Answer a booking request', role: 'Customer service', real: '/staff/requests',
-    blurb: 'Renters ask for cars on the site. Answer the one waiting longest, fix the car if it is not free, and send the offer.',
+    blurb: 'Renters ask for cars on the site. Answer the one waiting longest, fix the car if it is not available, and send the offer.',
     paths: ['cs', 'sales_in_person', 'sales_remote'],
     guides: ['rq-queue', 'rq-go', 'review', 'review-message', 'review-send'],
     labels: [['features/bookings-now/RequestsQueue.tsx', 'Turn into offer'], ['features/bookings-now/RequestsQueue.tsx', 'Licence verified'], ['features/admin/BookingReview.tsx', 'Send the offer'], ['features/admin/BookingReview.tsx', 'Save without sending']],
@@ -64,9 +64,9 @@ const SCREEN_RUNS: Run[] = [
       { id: 'queue', at: '/staff/requests', heading: 'Requests and offers', say: 'Press Turn into offer on the request waiting longest. Reply within the target time.',
         widgets: [{ kind: 'info', heading: 'Waiting for an offer', rows: [['Request A', 'Waited 12 min · Licence verified'], ['Request B', 'Waited 2 h 5 min · Licence verified · past the reply target']] }],
         buttons: [{ label: 'Turn into offer · Request B', right: true, tone: 'primary' }, { label: 'Turn into offer · Request A', why: 'Request B has waited longest and is past the reply target: answer it first.' }] },
-      { id: 'review', at: '/staff/bookings/CC-PRACTICE-2', heading: 'Turn this request into an offer', say: 'Check the renter, the dates and the car they asked for. Change the car if it is not free.',
+      { id: 'review', at: '/staff/bookings/CC-PRACTICE-2', heading: 'Turn this request into an offer', say: 'Check the renter, the dates and the car they asked for. Change the car if it is not available.',
         widgets: [{ kind: 'info', heading: 'The request', rows: [['Renter', 'Sam Practice · Licence verified'], ['Dates', 'Friday 10:00 to Sunday 18:00'], ['Asked for', '2022 Honda Civic']] },
-          { kind: 'choice', id: 'car', label: 'The car', options: CARS, answer: 1, why: { 0: NOT_FREE, 2: 'Free, but a minivan is not what they asked for. Offer the closest free car.' }, hint: 'The Civic is not free: change it to the closest free car.' }], buttons: [] },
+          { kind: 'choice', id: 'car', label: 'The car', options: CARS, answer: 1, why: { 0: NOT_FREE, 2: 'Available, but a minivan is not what they asked for. Offer the closest available car.' }, hint: 'The Civic is not available: change it to the closest available car.' }], buttons: [] },
       { id: 'message', at: '/staff/bookings/CC-PRACTICE-2', heading: 'A message for the renter', say: 'Add a short message for the renter (optional). Never put a phone number or an email address in it.',
         widgets: [{ kind: 'text', id: 'msg', label: 'Message (optional)', optional: true, forbid: 'contact', multiline: true, hint: 'A short note, for example why the car changed.' }], buttons: [] },
       { id: 'send', at: '/staff/bookings/CC-PRACTICE-2', heading: 'Send', say: 'Press Send the offer. The renter gets the link to approve, sign and pay.', widgets: [],

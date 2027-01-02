@@ -617,8 +617,8 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
         <p><button className="btn btn--ghost btn--sm" type="button" onClick={check} disabled={pending} data-testid="mr-check">{pending ? 'Checking' : quote ? 'Check again' : 'Check the calendar and the price'}</button></p>
         {quote && (
           <div className="stack" data-testid="mr-quote">
-            {quote.free ? <p className="alert alert--ok" role="status" data-testid="mr-free"><span>{quote.vehicle.name} is free for these dates (with {quote.turnaround_minutes} minutes between trips).</span></p>
-              : <div className="alert alert--warn" role="alert" data-testid="mr-clash"><span>Not free: {quote.clashes.map((c) => c.kind === 'booking' ? `${c.booking_number}${c.renter ? ` (${c.renter})` : ''}${c.overlaps ? '' : ', turnaround'}` : `calendar block (${c.reason})`).join('; ')}.
+            {quote.free ? <p className="alert alert--ok" role="status" data-testid="mr-free"><span>{quote.vehicle.name} is available for these dates (with {quote.turnaround_minutes} minutes between trips).</span></p>
+              : <div className="alert alert--warn" role="alert" data-testid="mr-clash"><span>Not available: {quote.clashes.map((c) => c.kind === 'booking' ? `${c.booking_number}${c.renter ? ` (${c.renter})` : ''}${c.overlaps ? '' : ', turnaround'}` : `calendar block (${c.reason})`).join('; ')}.
                 {quote.may_override_clash ? ' You may still add it, with the reason.' : ' Choose other dates or another car.'}</span></div>}
             {!quote.free && quote.may_override_clash && text('clash_reason', 'Reason to add it over the clash', { wide: true })}
             {quote.notes?.length ? <div className="alert alert--warn" role="note" data-testid="mr-notes"><span>{quote.notes.join(' ')}</span></div> : null}

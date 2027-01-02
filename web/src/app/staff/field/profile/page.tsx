@@ -58,7 +58,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           testId="profile-licence-save" refresh={['/staff/field/profile', '/staff/welcome']} done="Saved." fields={[{ name: 'licence_number', label: 'Driver\'s licence number', type: 'text', required: true, placeholder: 'A1234-12345-12345', hint: 'As it is on your licence card.' }]} /></div></section>
       {/* r35 SP (1770): when you can usually work; Fleet plans the shifts from it */}
       <section className="fd-card stack" aria-labelledby="avail-t" id="availability"><h2 className="d4" id="avail-t">When you can work</h2>
-        <p className="small">Tick the times you can usually work. Fleet sees it when they publish shifts and asks the people who are free.</p>
+        <p className="small">Tick the times you can usually work. Fleet sees it when they publish shifts and asks the people who are available.</p>
         <AvailabilityGrid value={avail} testId="profile-availability" /></section>
       <section className="fd-card" aria-labelledby="pay-t"><h2 className="d4" id="pay-t">Pay details</h2>
         <p className="small">Your legal name, SIN, void cheque and how you are paid are on <Link prefetch={false} className="link" href="/staff/field/pay#pay-details">My pay</Link>.</p></section>

@@ -19,7 +19,7 @@ interface ChannelState {
 const SCOPES: Array<[string, string, boolean]> = [['availability:read', 'Locations and cars', true], ['rates:read', 'Availability and prices', true],
   ['bookings:create', 'Send booking requests', false], ['bookings:cancel', 'Cancel their own requests', false]];
 // A partner company's key (7394, REQ-1278) carries these two scopes only, never a listing scope.
-const PARTNER_SCOPES: Array<[string, string, boolean]> = [['partner:availability', 'Free and busy days', true], ['partner:leads', 'Requests on their cars', true]];
+const PARTNER_SCOPES: Array<[string, string, boolean]> = [['partner:availability', 'Available and busy days', true], ['partner:leads', 'Requests on their cars', true]];
 const scopesOf = (pt: { partner_id: string | null }) => (pt.partner_id ? PARTNER_SCOPES : SCOPES);
 const pct = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, '')}%`;
 
