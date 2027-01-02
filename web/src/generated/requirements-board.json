@@ -2673,10 +2673,10 @@
   "id": "REQ-270",
   "title": "Sourcing follow-up: every supplier message answered, every RFQ quote logged",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 12 (chat turn 4317, 4336, 4338 and 4347)",
   "done_when": "Each open request lists its quotes with EXW prices and a best-quote note sent to the owner, with no unanswered supplier message.",
-  "reason": "",
+  "reason": "every Made-in-China quote answered and logged on the Supplier Quote Desk, Dec 26. Open: Alibaba replies since Dec 4 and Made-in-China replies since Dec 26. Both sites were signed out on Jan 1, see REQ-1181",
   "test": ""
  },
  {
@@ -2996,7 +2996,7 @@
   "status": "in progress",
   "asked": "Nov 24 (chat turn 5920)",
   "done_when": "the Quote Desk shows current quotes after the Made-in-China account is back.",
-  "reason": "Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)",
+  "reason": "Dec 26: rebuilt as an order list, see REQ-1181. Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since De...",
   "test": ""
  },
  {
@@ -3313,10 +3313,10 @@
   "id": "REQ-334",
   "title": "Recover the tracker supplier from Made-in-China",
   "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 21 (chat turn 5805; date inferred)",
   "done_when": "the tracker supplier's company and contact are written in the tracker plan (REQ-075, REQ-080) without waiting for the appeal.",
-  "reason": "",
+  "reason": "the account is back; the inbox was read Dec 26. Tracker suppliers there: Shenzhen Vioneer Telematics (vioneergroup.com, model VG02G, USD 19 FOB; the full feature list needs a custom build with a USD 7,500 development fee) and Huizhou Great-Will Industrial (greatwilliot.com, US...",
   "test": ""
  },
  {
@@ -7917,7 +7917,7 @@
   "asked": "Dec 6",
   "done_when": "on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and the co-owner confirms it is short enough.",
   "reason": "Dec 24 2026: nothing left to build. Left: the co-owner opens Admin > To do and says it is short enough.",
-  "test": ""
+  "test": "web/src/features/admin/todo/group.test.ts"
  },
  {
   "id": "REQ-818",
@@ -8023,10 +8023,10 @@
   "id": "REQ-836",
   "title": "Site AI on a paid API instead of the server's own model (Dec 7 2026)",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 01:24 UTC; 01:46 \"the photos should be happening through the AI model subscription on my laptop\"; 01:54 \"if we already have that plan then ya just do that\" and \"and get rid of the local model\"; earlier \"It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the hosting $5 a month workers plan\"",
   "done_when": "an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider hosted AI), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.",
-  "reason": "web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step Dec 24: the key is set and hosted AI answered text...",
+  "reason": "",
   "test": "web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)"
  },
  {
@@ -11005,8 +11005,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (the owner)",
-  "done_when": "Desk current, comparison posted, decision card answered.",
-  "reason": "docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for the owner. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)",
+  "done_when": "Desk current with an order list and totals, every supplier on both sites answered, one shipper chosen with a written quote.",
+  "reason": "docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba ...",
   "test": ""
  },
  {
@@ -13006,7 +13006,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 00:42 UTC (the owner), with a field staff complaint about the 19 numbered photo boxes",
   "done_when": "field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.",
-  "reason": "web/src/features/field/Checklist.tsx AddPhotos, migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql",
+  "reason": "web/src/features/field/Checklist.tsx AddPhotos, migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql; the app: apps/carmacars-native/app/field/job/[id].tsx and src/ui/clients/booking/checklist.tsx (from 1.0.40)",
   "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql"
  },
  {
@@ -13426,8 +13426,8 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:34 UTC (the owner)",
   "done_when": "on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.",
-  "reason": "built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. A finger signatu...",
-  "test": ""
+  "reason": "built, waits for the next app build: apps/carmacars-native/plugins/with-carmacars.js, apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0....",
+  "test": "apps/carmacars-native/scripts/sign-live-test.mjs, apps/carmacars-native/scripts/sim-sign.mjs, apps/carmacars-native/src/logic/app.test.ts"
  },
  {
   "id": "REQ-1436",
@@ -13705,8 +13705,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
-  "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
+  "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql and migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)",
   "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql"
  },
  {
@@ -14246,8 +14246,8 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 3:14 pm Toronto (the thread that audits every agent message and job, for the owner)",
   "done_when": "live, an early return without the confirmation is refused on each way to record one, and no return is recorded from old photos for a car that is still out.",
-  "reason": "built in 7982 on Jan 1 2027; waits for its release, then the check on the live site",
-  "test": "supabase/tests/99_overdue_returns.sql (REQ-1546)"
+  "reason": "built in 7982 on Jan 1 2027; waits for its release, then the check on the live site; the app side (job page and Admin Override ask for the tick) is built at f3a5e52dc for app 1.0.42: apps/carmacars-native/app/field/job/[id].tsx, src/ui/clients/common/act.tsx; the Override tick...",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1546); the app: apps/carmacars-native/src/logic/staff.test.ts and scripts/sign-live-test.mjs (case job)"
  },
  {
   "id": "REQ-1551",
@@ -14286,7 +14286,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)",
   "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
-  "reason": "",
+  "reason": "being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)",
   "test": ""
  },
  {
@@ -14296,7 +14296,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)",
   "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
-  "reason": "",
+  "reason": "being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)",
   "test": ""
  },
  {
@@ -14460,6 +14460,16 @@
   "test": "supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)"
  },
  {
+  "id": "REQ-1555",
+  "title": "Every agent can use WhatsApp with anybody (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 8:35 pm Toronto (the owner, project chat)",
+  "done_when": "live and connected, a renter, a lead, an owner and a staff member each have a WhatsApp conversation with an agent, one started by us reaches somebody who did not write that day, and no message gets two answers.",
+  "reason": "migrations/8006_req1555_whatsapp_for_every_agent.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1555), web/src/features/phone/phone.test.ts"
+ },
+ {
   "id": "REQ-1536",
   "title": "WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -14507,7 +14517,7 @@
   "asked": "Jan 1 2027, 9:02 pm Toronto (the owner)",
   "done_when": "live, and the two rentals are on hold and refuse to send.",
   "reason": "migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; off until the owner approves a sample of each kind",
-  "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/features/outreach/check.test.ts"
+  "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/lib/email-ses.test.ts (REQ-1562)"
  },
  {
   "id": "REQ-1550",
@@ -14518,5 +14528,15 @@
   "done_when": "live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.",
   "reason": "built, not live: migrations/8001_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md",
   "test": "web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)"
+ },
+ {
+  "id": "REQ-1553",
+  "title": "Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 8:27 pm Toronto (the owner)",
+  "done_when": "live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.",
+  "reason": "migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1553)"
  }
 ]

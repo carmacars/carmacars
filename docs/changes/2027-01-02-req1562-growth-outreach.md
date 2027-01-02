@@ -6,7 +6,7 @@
 - Press letters hold a suggested article. Three are ready, each fact with its source. Answers from the press go to Growth, all others to Sales.
 
 ## Guides
-Admin guide: Letters to the press and to businesses.
+`admin/search-car-pages-landing-pages-and-guides` (Letters to the press and to businesses).
 
 ## For Admin
 - **Marketing > Outreach** is new: the Growth agent finds newspapers, rental companies, car owners and body shops, and the website writes to them. Read a letter there, then press **Switch on**.

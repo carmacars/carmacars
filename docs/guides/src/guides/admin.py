@@ -27,7 +27,7 @@ def build():
 
     # ---------------------------------------------------------------- 1
     g.chapter('Getting around Admin',
-              'Admin opens on To do: the day\'s counts at the top, then what needs you now, most urgent first. The menu groups every screen into seven groups: '
+              'Admin opens on To do: the day\'s counts at the top, then what needs you now, most urgent first. Each part shows its first five lines; press Show more for the rest. The menu groups every screen into seven groups: '
               'Today, Bookings, Cars, People, Marketing, Money and Settings. The long groups come in labelled parts (for example People: Owners and partners, then Renters, staff and investors). Search finds any booking, car or person, and Ctrl+K jumps to any page.',
               blurb='To do, the menu, search, keyboard shortcuts and your other portals.')
     g.task('To do', 'Start every shift here. Each line says what to do and why, and its button opens a small pop-up that does it, already filled in. Nothing to remember and no menu to search.')

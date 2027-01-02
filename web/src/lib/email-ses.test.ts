@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifySesError, emailProviderOrder, sesMaySend, mimeMessage, sesConfig, sesSend, signingKeyHex, sigV4 } from './email-ses.ts';
+import { readContactPage } from '../features/outreach/check.ts';
 
 // AWS's published examples (example keys only, from the AWS documentation)
 const SECRET = 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY';
@@ -153,4 +154,33 @@ test('ses mime: a calendar invite is also a part of the body (so Gmail and Outlo
   const alt = raw.slice(raw.indexOf('--Ba\r\n'), raw.indexOf('--Bm\r\nContent-Type: text/calendar'));
   assert.match(alt, /Content-Type: text\/calendar; method=REQUEST; charset=UTF-8\r\nContent-Transfer-Encoding: base64/);
   assert.match(raw, /Content-Disposition: attachment; filename="carmacars-townhall.ics"/);
+});
+
+// an outreach letter goes only to an address a business published, on a page that does not refuse such email
+const outreachWant = { email: 'news@sample-weekly.test', organization: 'The Sample Weekly Inc.' };
+test('REQ-1562: the address counts only where a visitor sees it', () => {
+  assert.deepEqual(readContactPage('<title>Sample Weekly</title><p>Tips: <a href="mailto:News@sample-weekly.test?subject=Hi">write to us</a></p>', outreachWant), { shown: true, named: true, refuses: null });
+  assert.equal(readContactPage('<p>news&#64;sample-weekly.test</p>', outreachWant).shown, true);
+  assert.equal(readContactPage('<p>news@<b>sample-weekly.test</b></p>', outreachWant).shown, true);
+  assert.equal(readContactPage('<!-- news@sample-weekly.test --><script>var a="news@sample-weekly.test"</script><p>Call us</p>', outreachWant).shown, false);
+  assert.equal(readContactPage('<p>oldnews@sample-weekly.test and news@sample-weekly.test.example</p>', outreachWant).shown, false);
+  // Cloudflare's protected address: key 0x01
+  const hex = '01' + [...outreachWant.email].map((c) => (c.charCodeAt(0) ^ 1).toString(16).padStart(2, '0')).join('');
+  assert.equal(readContactPage(`<a href="/cdn-cgi/l/email-protection" data-cfemail="${hex}">[email protected]</a>`, outreachWant).shown, true);
+});
+test('REQ-1562: a page made to be slow is read in one pass', () => {
+  for (const part of ['<', '<!--', '<script ', 'href="mailto:', '<title', 'do not ', 'no ', 'a@']) {
+    const t = performance.now();
+    readContactPage(part.repeat(200_000), outreachWant);
+    assert.ok(performance.now() - t < 2000, part);
+  }
+});
+test('REQ-1562: a page that refuses such email stops the letter', () => {
+  for (const t of ['No solicitation please.', 'Please do not send unsolicited marketing emails.', 'We do not accept guest posts.', 'Unsolicited emails will be deleted.', 'We don’t accept unsolicited pitches', 'We do not accept\nunsolicited emails', 'The editor doesn\'t accept press releases.', 'No marketing emails please', 'No solicitors', 'This address is not for sales or marketing messages', 'We do not accept spam'])
+    assert.ok(readContactPage(`<p>news@sample-weekly.test</p><p>${t}</p>`, outreachWant).refuses, t);
+  for (const t of ['Send us your press release.', 'We accept guest posts.', 'Do not contact us about delivery before noon.'])
+    assert.equal(readContactPage(`<p>${t}</p>`, outreachWant).refuses, null, t);
+});
+test('REQ-1562: only the title of the site names the business', () => {
+  assert.equal(readContactPage('<title>Members of our club</title><p>Sample Weekly: news@sample-weekly.test</p>', outreachWant).named, false);
 });

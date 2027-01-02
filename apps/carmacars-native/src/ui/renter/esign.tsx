@@ -1,13 +1,13 @@
-import { Bullets } from '@/ui/bullets';
 import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useAct } from '@/app-state';
 import type { AgreementBlock, ApiResult, EsignView } from '@/shared';
 import { consentsLeft, initialsLeft, progress, stageOf, type SignStage } from '@/logic/esign';
 import { locate } from '@/native';
-import { color, font, space, type } from '@/theme';
+import { color, space, type } from '@/theme';
 import { Button, Card, Check, Field, H2, Notice, P, Small } from '@/ui/kit';
 import { InitialBox, SignaturePad } from '@/ui/inputs';
+import { AgreementBlocks, type DocBlock } from '@/ui/owner-docs';
 
 // The steps of a signing session (migration 0154), one screen at a time: the one-time code, the document to read, the
 // key terms to initial, the e-signing statements and the drawn signature. The agreement (sign.tsx) and a booking
@@ -15,15 +15,6 @@ import { InitialBox, SignaturePad } from '@/ui/inputs';
 export type EsignBody = { op: 'start' | 'send_code' | 'check_code' | 'step'; session?: string; channel?: 'sms' | 'email'; code?: string; step?: Record<string, unknown> };
 export type EsignState = EsignView & { path?: string; devCode?: string };
 export type EsignCall = (body: EsignBody) => Promise<ApiResult<EsignState> & { code?: string }>;
-
-export function Block({ b }: { b: AgreementBlock }) {
-  if (b.t === 'title') return <Text style={[type.h2, { marginBottom: space.sm }]}>{b.text}</Text>;
-  if (b.t === 'h2' || b.t === 'h3') return <Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{b.text}</Text>;
-  if (b.t === 'p') return <Text style={[type.body, { marginBottom: space.sm }]}>{b.text}</Text>;
-  if (b.t === 'ul' || b.t === 'ol') return <Bullets items={b.items ?? []} ordered={b.t === 'ol'} style={{ marginBottom: space.sm }} />;
-  if (b.t === 'table') return <View style={{ marginBottom: space.sm }}>{((b.rows ?? []) as string[][]).map((r, i) => <Text key={i} style={type.body}><Text style={{ fontFamily: font.semi }}>{r[0]}</Text>{r.length > 1 ? `: ${r.slice(1).join(' · ')}` : ''}</Text>)}</View>;
-  return null;
-}
 
 /** Runs the session: starts it, records where it is signed when the phone allows it, and draws every step before the last. */
 export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel, readTitle, pdf, onState }: {
@@ -83,7 +74,7 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
 
       {stage === 'read' ? (<>
         <H2>{readTitle}</H2>
-        <Card style={{ backgroundColor: color.field }}>{blocks.map((b, i) => <Block key={i} b={b} />)}</Card>
+        <Card style={{ backgroundColor: color.field }}><AgreementBlocks blocks={blocks as DocBlock[]} /></Card>
         {pdf ? <Button label="Download PDF" variant="outline" onPress={pdf} testID="agreement-pdf" /> : null}
         <Button label={readLabel} onPress={() => void step('viewed', { kind: 'viewed' })} busy={busy === 'viewed'} testID="viewed" />
       </>) : null}
@@ -98,7 +89,7 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
               {t?.text ? <Text style={[type.body, { marginVertical: space.sm }]}>{t.text}</Text> : null}
               <InitialBox title={t?.title ?? c.replace(/_/g, ' ')} mine={mine} busy={busy === `initial-${c}`} testID={`initial-${c}`}
                 onSave={(png) => void step(`initial-${c}`, { kind: 'initial', code: c, png }).then((r) => { if (r.ok) setMine(png); })} />
-              <Small>{initialsLeft(view).length - 1} more after this one.</Small>
+              {initialsLeft(view).length > 1 ? <Small>{initialsLeft(view).length - 1} more after this one.</Small> : null}
             </Card>
           );
         })}
@@ -109,7 +100,7 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
         {view.required_consents.map((c) => (
           <Check key={c} label={consentText[c] ?? c} on={view.consents.includes(c)} onChange={(v) => { if (v && !view.consents.includes(c)) void step(`consent-${c}`, { kind: 'consent', code: c }); }} testID={`consent-${c}`} />
         ))}
-        <Small>{consentsLeft(view).length} left to tick.</Small>
+        {consentsLeft(view).length > 0 ? <Small>{consentsLeft(view).length} left to tick.</Small> : null}
       </>) : null}
 
       {stage === 'signature' ? (<>

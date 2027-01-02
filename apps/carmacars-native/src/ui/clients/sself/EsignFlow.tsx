@@ -247,12 +247,13 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
       {codeOk && v.viewed && initialsDone && consentsDone ? <View style={step}>
         <Head>{`${n0 + (want.length > 0 ? 4 : 3)}. Sign`}</Head>
         <Field label="Your full name, as on your ID" value={fullName} onChangeText={setFullName} onBlur={saveName} autoComplete="name" autoCapitalize="words" textContentType="name" testID="esign-full-name" />
-        {nameSaved ? <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>Name saved.</Small> : null}
+        {/* the line keeps its room: the box below must not move under a finger that draws (REQ-1435) */}
+        <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>{nameSaved ? 'Name saved.' : ' '}</Small>
         {saved?.saved_signature ? <View style={{ marginBottom: space.sm }}>
           <Button label={usedSaved ? 'Your saved signature is in' : 'Sign with your saved signature'} variant={usedSaved ? 'ghost' : 'primary'} style={small} disabled={busy || usedSaved} onPress={useSavedSignature} testID="esign-saved-signature" />
           <Small>{usedSaved ? 'Press the button below to finish. To change it, draw a new one in the box.' : 'The one you used last time. Or draw a new one below.'}</Small></View> : null}
-        {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label="Tap to sign with the signature you drew" style={small} disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
         <SignaturePad key={padKey} label="Your signature" onSigned={drew} />
+        {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label="Tap to sign with the signature you drew" style={small} disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
         {sigBusy ? <Notice>{'Saving your signature.'}</Notice> : null}
         {sigFailed && !sigBusy ? <Button label="Save my signature again" style={small} onPress={() => saveSignature(sigFailed, ++sigSeq.current)} testID="esign-sig-retry" /> : null}
         {nameDiffers ? <Small>This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</Small> : null}
