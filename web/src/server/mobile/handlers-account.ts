@@ -196,6 +196,16 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
       : `${m} for ${f.reason ? f.reason.charAt(0).toLowerCase() + f.reason.slice(1) : WHAT[f.covers] ?? 'your booking'}.`;
     return ok({ state: 'open' as const, ...base, what });
   },
+  // ---------------------------------------------------------------- /pay/invoice/[token]
+  'link.invoice': async ({ params: q }) => {
+    const [{ invoiceByToken }, { cardPaymentsOn }] = await Promise.all([import('@/server/general-invoice'), import('@/server/card-provider')]);
+    const i = await invoiceByToken(q.token!);
+    if (!i) return ok({ invoice: null });
+    const off = i.deposit_cents ?? 0;
+    return ok({ invoice: { number: i.invoice_number, to_name: i.to_name, due_on: i.due_on, lines: i.lines.map((l) => ({ text: `${l.description}${Number(l.quantity) !== 1 ? ` x ${l.quantity}` : ''}`, amount_cents: l.amount_cents })),
+      subtotal_cents: i.subtotal_cents, hst_cents: i.hst_cents, total_cents: i.total_cents, deposit_cents: off, received_cents: Math.max(0, i.paid_cents - off), balance_cents: i.balance_cents,
+      card: i.balance_cents > 0 && i.cards_on && await cardPaymentsOn(), etransfer: i.company?.etransfer ?? null, payee: i.company?.payee ?? '18122211 Canada Inc.' } });
+  },
   // ---------------------------------------------------------------- /review/[token]
   'link.review': async ({ params: q }) => {
     const [s, h] = await Promise.all([getSettings(), UUID.test(q.token ?? '') ? rpc('server_review_helper', { p_token: q.token! }, { ...SR, skipViewAs: true }) : Promise.resolve({ ok: false })]);

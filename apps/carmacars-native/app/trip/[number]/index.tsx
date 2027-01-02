@@ -7,7 +7,8 @@ import { TripMessages } from '@/ui/renter/messages';
 import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
-import { Appear, Busy, Button, Failed, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
+import { Appear, Busy, Button, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, OwedList, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
@@ -42,7 +43,7 @@ export default function TripScreen() {
   const vaultFirst = useOnce(`cc-vault:${number}`, !!m?.vault);
   useRateApp(doneFirst);
   if (v.loading) return <Screen grouped><Busy label="Loading your trip" shape="cards" /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'This trip could not be loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This trip could not be loaded." />;
   const b = v.data;
   const again = () => { forgetTrip(); v.reload(); };
   const path = (sub = '') => `/account/bookings/${b.number}${sub ? `/${sub}` : ''}`;

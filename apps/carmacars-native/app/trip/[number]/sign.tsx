@@ -4,7 +4,8 @@ import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
 import type { AgreementView } from '@/shared';
 import type { SignStage } from '@/logic/esign';
 import { openSite } from '@/native';
-import { Busy, Button, Check, Failed, H2, Notice, Screen } from '@/ui/kit';
+import { Busy, Button, Check, H2, Notice, Screen } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { EsignSteps, type EsignState } from '@/ui/renter/esign';
 import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
@@ -31,7 +32,7 @@ export default function Sign() {
   const co = useView('renter.checkout', number);
 
   if (doc.loading) return <Screen grouped><Busy label="Opening your agreement" /></Screen>;
-  if (!doc.data) return <Failed message={doc.error ?? 'The agreement could not be opened.'} onRetry={doc.reload} />;
+  if (!doc.data) return <TripFailed v={doc} message="The agreement could not be opened." />;
   const a = doc.data;
   if (a.status !== 'open') return <Screen grouped><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;
   // what the agreement still needs is asked first, as on the website: the server refuses a signature without it, and a link to

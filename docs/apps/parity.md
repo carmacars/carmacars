@@ -3,7 +3,7 @@
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 
 Status: native = a native screen exists (check it against the web page); native (screen route) = the app draws the website page from the screen route (web/src/server/mobile/screen-pages.ts) with native parts, and every client part on it has a native counterpart (REQ-1131, Dec 13: no todo rows left; a client part with no counterpart draws nothing, so the counterpart list is checked when a page gains one).
-Count: 513 web pages, 259 with their own native screen, the rest drawn through the screen route.
+Count: 557 web pages, 219 with their own native screen, the rest drawn through the screen route.
 
 ## Slice 1 Renter and public (134 pages)
 
@@ -19,7 +19,9 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /about | /info/about | native, checked at 375 px |
 | /accident-help | /p/accident-help | native |
 | /accident-help/in/[city] | /p/accident-help/in/[city] | native |
+| /accident-help/in/[city]/[scenario] | /p/accident-help/in/[city]/[scenario] | native |
 | /accident-help/insurer/[insurer] | /p/accident-help/insurer/[insurer] | native |
+| /accident-help/situation/[scenario] | /p/accident-help/situation/[scenario] | native |
 | /account | /trips | native, checked at 375 px |
 | /account/bookings | /trips | native, checked at 375 px |
 | /account/bookings/[number] | /trip/[number] | native, checked at 375 px |
@@ -45,9 +47,11 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /account/gift-cards | /account/gift-cards | native |
 | /account/guide | /account/guide | native |
 | /account/incident | /account/incident | native |
+| /account/messages | /s?path=/account/messages | native (screen route) |
 | /account/notifications | /account/notifications | native, checked at 375 px |
 | /account/profile | /account/profile | native |
 | /account/rewards | /account/rewards | native |
+| /account/trackers | /trackers | native |
 | /airport-car-rental | /info/airport-car-rental | native, checked at 375 px |
 | /airport-car-rental/[code] | /p/airport-car-rental/[code] | native |
 | /alerts/call | /auth/alert-call | native |
@@ -196,6 +200,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/addons | s (portal page, screen route) | native |
 | /staff/agents | s (portal page, screen route) | native |
 | /staff/alerts | s (portal page, screen route) | native |
+| /staff/ask | /s?path=/staff/ask | native (screen route) |
 | /staff/bookings | s (portal page, screen route) | native |
 | /staff/bookings/[number] | s (portal page, screen route) | native |
 | /staff/bookings/[number]/accident-card | s (portal page, screen route) | native |
@@ -208,13 +213,18 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/bug-reports | s (portal page, screen route) | native |
 | /staff/calendar | s (portal page, screen route) | native |
 | /staff/calendar-sync | s (portal page, screen route) | native |
+| /staff/call-check | /s?path=/staff/call-check | native (screen route) |
+| /staff/car-gaps | /s?path=/staff/car-gaps | native (screen route) |
 | /staff/card-coverage | s (portal page, screen route) | native |
 | /staff/cars | s (portal page, screen route) | native |
+| /staff/cars-to-buy | /s?path=/staff/cars-to-buy | native (screen route) |
 | /staff/chat | s (portal page, screen route) | native |
 | /staff/chauffeur | s (portal page, screen route) | native |
 | /staff/check-ins | s (portal page, screen route) | native |
 | /staff/check-ins/[id] | s (portal page, screen route) | native |
 | /staff/checks | s (portal page, screen route) | native |
+| /staff/comms-unmatched | /s?path=/staff/comms-unmatched | native (screen route) |
+| /staff/company-claims | /s?path=/staff/company-claims | native (screen route) |
 | /staff/demo | s (portal page, screen route) | native |
 | /staff/demo/owner | s (portal page, screen route) | native |
 | /staff/demo/renter | s (portal page, screen route) | native |
@@ -223,6 +233,9 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/field | s (portal page, screen route) | native |
 | /staff/field-hours | s (portal page, screen route) | native |
 | /staff/field-spending | s (portal page, screen route) | native |
+| /staff/field/ask | /s?path=/staff/field/ask | native (screen route) |
+| /staff/field/camera | /s?path=/staff/field/camera | native (screen route) |
+| /staff/field/check-in | /s?path=/staff/field/check-in | native (screen route) |
 | /staff/field/check-ins | s (portal page, screen route) | native |
 | /staff/field/check-ins/[id] | s (portal page, screen route) | native |
 | /staff/field/guide | s (portal page, screen route) | native |
@@ -236,6 +249,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/field/now | s (portal page, screen route) | native |
 | /staff/field/old-photos | s (portal page, screen route) | native |
 | /staff/field/pay | s (portal page, screen route) | native |
+| /staff/field/photos | /s?path=/staff/field/photos | native (screen route) |
 | /staff/field/profile | s (portal page, screen route) | native |
 | /staff/field/referrals | s (portal page, screen route) | native |
 | /staff/field/rentals/new | s (portal page, screen route) | native |
@@ -258,6 +272,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/guide | s (portal page, screen route) | native |
 | /staff/guide/renter | s (portal page, screen route) | native |
 | /staff/handovers | s (portal page, screen route) | native |
+| /staff/handovers/bulk | /s?path=/staff/handovers/bulk | native (screen route) |
 | /staff/hours | s (portal page, screen route) | native |
 | /staff/in-person | s (portal page, screen route) | native |
 | /staff/inbox | s (portal page, screen route) | native |
@@ -283,6 +298,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/messages | s (portal page, screen route) | native |
 | /staff/money | s (portal page, screen route) | native |
 | /staff/my-owner-leads | s (portal page, screen route) | native |
+| /staff/my-pay | /s?path=/staff/my-pay | native (screen route) |
 | /staff/my-sales | s (portal page, screen route) | native |
 | /staff/no-access | s (portal page, screen route) | native |
 | /staff/offers/new | s (portal page, screen route) | native |
@@ -317,6 +333,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/sales-start | s (portal page, screen route) | native |
 | /staff/schedule | s (portal page, screen route) | native |
 | /staff/scorecard | s (portal page, screen route) | native |
+| /staff/search | /s?path=/staff/search | native (screen route) |
 | /staff/send-to-sign | s (portal page, screen route) | native |
 | /staff/send-to-sign/[id] | s (portal page, screen route) | native |
 | /staff/sign | s (portal page, screen route) | native |
@@ -325,9 +342,11 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/tasks/[id] | s (portal page, screen route) | native |
 | /staff/team | s (portal page, screen route) | native |
 | /staff/team/[id] | s (portal page, screen route) | native |
+| /staff/team/commission | /s?path=/staff/team/commission | native (screen route) |
 | /staff/timesheet | s (portal page, screen route) | native |
 | /staff/today | s (portal page, screen route) | native |
 | /staff/tolls | s (portal page, screen route) | native |
+| /staff/tolls/[id] | /s?path=/staff/tolls/[id] | native (screen route) |
 | /staff/tolls/profiles | s (portal page, screen route) | native |
 | /staff/tolls/read | s (portal page, screen route) | native |
 | /staff/tolls/read/[id] | s (portal page, screen route) | native |
@@ -360,6 +379,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /investors | investors | native |
 | /list-your-car/[slug] | list-your-car/[slug] | native |
 | /list-your-car/apply | list-your-car/apply | native |
+| /pay/invoice/[token] | /link/invoice/[token] | native; the card form opens on the site |
 | /owner | My cars tab | native |
 | /owner/account | owner/account | native |
 | /owner/banking | owner/banking | native |
@@ -369,9 +389,11 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /owner/documents/form-d | owner/documents/form-d | native |
 | /owner/documents/forms/[id]/official | owner/documents/forms/[id]/official | native |
 | /owner/documents/screen/[code] | owner/documents/screen/[code] | native |
+| /owner/earnings | /s?path=/owner/earnings | native (screen route) |
 | /owner/guide | owner/guide | native |
 | /owner/invoices | owner/invoices/index | native |
 | /owner/invoices/[number] | owner/invoices/[number] | native |
+| /owner/messages | /s?path=/owner/messages | native (screen route) |
 | /owner/money | owner/money | native |
 | /owner/not-an-owner | owner/not-an-owner | native |
 | /owner/notifications | owner/notifications | native |
@@ -410,14 +432,19 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/alerts | /s?path=/admin/alerts | native (screen route) |
 | /admin/applications | /s?path=/admin/applications | native (screen route) |
 | /admin/applications/[id] | /s?path=/admin/applications/[id] | native (screen route) |
+| /admin/ask | /s?path=/admin/ask | native (screen route) |
 | /admin/audit | /s?path=/admin/audit | native (screen route) |
 | /admin/bug-reports | /s?path=/admin/bug-reports | native (screen route) |
 | /admin/bug-reports/[id] | /s?path=/admin/bug-reports/[id] | native (screen route) |
 | /admin/calendar-sync | /s?path=/admin/calendar-sync | native (screen route) |
 | /admin/call-flags | /s?path=/admin/call-flags | native (screen route) |
+| /admin/car-gaps | /s?path=/admin/car-gaps | native (screen route) |
 | /admin/chauffeur | /s?path=/admin/chauffeur | native (screen route) |
 | /admin/check-ins | /s?path=/admin/check-ins | native (screen route) |
 | /admin/check-ins/[id] | /s?path=/admin/check-ins/[id] | native (screen route) |
+| /admin/commission-requests | /s?path=/admin/commission-requests | native (screen route) |
+| /admin/comms-unmatched | /s?path=/admin/comms-unmatched | native (screen route) |
+| /admin/company-claims | /s?path=/admin/company-claims | native (screen route) |
 | /admin/company-documents | /s?path=/admin/company-documents | native (screen route) |
 | /admin/company-documents/[id] | /s?path=/admin/company-documents/[id] | native (screen route) |
 | /admin/contact-blocks | /s?path=/admin/contact-blocks | native (screen route) |
@@ -431,12 +458,14 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/expenses | /s?path=/admin/expenses | native (screen route) |
 | /admin/field-jobs | /s?path=/admin/field-jobs | native (screen route) |
 | /admin/field-jobs/plan | /s?path=/admin/field-jobs/plan | native (screen route) |
+| /admin/filter-use | /s?path=/admin/filter-use | native (screen route) |
 | /admin/finance | /s?path=/admin/finance | native (screen route) |
 | /admin/gemini-studio | /s?path=/admin/gemini-studio | native (screen route) |
 | /admin/government-forms/[id] | /s?path=/admin/government-forms/[id] | native (screen route) |
 | /admin/guide | /s?path=/admin/guide | native (screen route) |
 | /admin/guide/[portal] | /s?path=/admin/guide/[portal] | native (screen route) |
 | /admin/handovers | /s?path=/admin/handovers | native (screen route) |
+| /admin/handovers/bulk | /s?path=/admin/handovers/bulk | native (screen route) |
 | /admin/hiring | /s?path=/admin/hiring | native (screen route) |
 | /admin/hiring/[id] | /s?path=/admin/hiring/[id] | native (screen route) |
 | /admin/hiring/[id]/call | /s?path=/admin/hiring/[id]/call | native (screen route) |
@@ -468,6 +497,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/marketing | /s?path=/admin/marketing | native (screen route) |
 | /admin/marketing/ads | /s?path=/admin/marketing/ads | native (screen route) |
 | /admin/marketing/calendar | /s?path=/admin/marketing/calendar | native (screen route) |
+| /admin/marketing/cars-to-buy | /s?path=/admin/marketing/cars-to-buy | native (screen route) |
 | /admin/marketing/channels | /s?path=/admin/marketing/channels | native (screen route) |
 | /admin/marketing/costs | /s?path=/admin/marketing/costs | native (screen route) |
 | /admin/marketing/emails | /s?path=/admin/marketing/emails | native (screen route) |
@@ -486,7 +516,9 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/meetings | /s?path=/admin/meetings | native (screen route) |
 | /admin/meetings/[id] | /s?path=/admin/meetings/[id] | native (screen route) |
 | /admin/money | /s?path=/admin/money | native (screen route) |
+| /admin/money-auto | /s?path=/admin/money-auto | native (screen route) |
 | /admin/money/commissions | /s?path=/admin/money/commissions | native (screen route) |
+| /admin/money/earnings | /s?path=/admin/money/earnings | native (screen route) |
 | /admin/money/field-pay | /s?path=/admin/money/field-pay | native (screen route) |
 | /admin/money/kickbacks | /s?path=/admin/money/kickbacks | native (screen route) |
 | /admin/money/model | /s?path=/admin/money/model | native (screen route) |
@@ -508,6 +540,7 @@ Count: 513 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/reconciliation | /s?path=/admin/reconciliation | native (screen route) |
 | /admin/referral-partners | /s?path=/admin/referral-partners | native (screen route) |
 | /admin/referral-partners/[id] | /s?path=/admin/referral-partners/[id] | native (screen route) |
+| /admin/reply-channels | /s?path=/admin/reply-channels | native (screen route) |
 | /admin/reports | /s?path=/admin/reports | native (screen route) |
 | /admin/reviews | /s?path=/admin/reviews | native (screen route) |
 | /admin/schedules | /s?path=/admin/schedules | native (screen route) |

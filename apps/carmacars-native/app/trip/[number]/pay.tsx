@@ -4,7 +4,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Busy, Button, Failed, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { Appear, Busy, Button, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { ChecklistProgress, Strip, PriceLines, Section, StepHead, Tick, Vh, useGo } from '@/ui/renter/parts';
 import { DetailsForm } from '@/ui/renter/booking';
 import { RenterTop } from '@/ui/account/top';
@@ -32,7 +33,7 @@ export default function Pay() {
   const [cardMsg, setCardMsg] = useState<string | null>(null);
   const [asking, setAsking] = useState<'credit' | 'debit' | 'e_transfer' | null>(null);
   if (v.loading) return <Screen grouped><Busy label="Opening sign and pay" /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const c = v.data;
   const g = gift ?? c.gift;
   const covered = !!g && g.applied_cents > 0 && g.card_due_cents <= 0;

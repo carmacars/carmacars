@@ -8,7 +8,8 @@ import { useAct, useApp, useLoad } from '@/app-state';
 import { when } from '@/logic/format';
 import { color, font, radius, space, textSize } from '@/theme';
 import { AskChip, BubbleBox, ChatBar, DayLine, HAIR, PAGE, said, Under } from '@/ui/chat';
-import { Busy, Failed, Notice, Screen } from '@/ui/kit';
+import { Busy, Notice, Screen } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { CarStage, Nothing, picOf } from '@/ui/look';
 import type { CarPic } from '../../../../../web/src/features/phone/Phone.tsx';
 import { loadTrip, type TripData } from '@/trip-data';
@@ -39,7 +40,7 @@ export default function Chat() {
     if (r.ok) { setText(''); newest.now(); trip.reload(); }
   };
   if (trip.loading) return <Screen grouped><Busy /></Screen>;
-  if (!trip.data) return <Failed message={trip.error ?? 'The messages could not be loaded.'} onRetry={trip.reload} />;
+  if (!trip.data) return <TripFailed v={trip} message="The messages could not be loaded." />;
   const msgs = trip.data.messages;
   const b = trip.data.booking;
   return (

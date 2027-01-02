@@ -3,7 +3,8 @@ import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { color, font, radius, space, type, TITLE } from '@/theme';
-import { Appear, Busy, Button, Check, Chip, Failed, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Check, Chip, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Section, Vh } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked, type ReviewView } from '@/logic/renter/shared';
@@ -147,7 +148,7 @@ export default function Review() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.review', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const r = v.data;
   return (
     <Screen grouped testID="review" onRefresh={v.reload} refreshing={v.refreshing}>

@@ -26,6 +26,8 @@ import { rowLook, useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey, withValue } from '@/logic/get-form';
 import { AnchorCtx, useAnchor } from './anchors';
+import { usePortalAct } from '@/api/portal';
+import { useApp } from '@/app-state';
 import { Icon as KitIcon } from '@/ui/icons';
 import { useRoute } from 'expo-router';
 import { InBar } from '@/ui/clients/common/act';
@@ -686,7 +688,7 @@ function boxStyle(c: string[]): ViewStyle[] {
 
 /** The space under a part: none where the page or a .stack keeps the space itself. */
 const useTail = () => (useScope().inSpaced ? 0 : space.md);
-const isSearch = (k: SNode) => k.t === 'el' && k.tag === 'form' && String(k.a?.method ?? 'get').toLowerCase() === 'get';
+const isSearch = (k: SNode) => k.t === 'el' && k.tag === 'form' && !k.a?.['data-action'] && String(k.a?.method ?? 'get').toLowerCase() === 'get';
 
 /** The site's tab rows (ui-kit.css: the segmented control): a grey track, the open tab black with a red line, its count in a red pill.
  *  Filters stay chips. */
@@ -1033,7 +1035,22 @@ function GetForm({ n }: { n: SNode }) {
   const a = n.t === 'el' ? n.a ?? {} : {};
   const method = String(a.method ?? 'get').toLowerCase();
   const action = typeof a.action === 'string' ? a.action : ctx.path.split('?')[0]!;
+  const act = usePortalAct();
+  const { signOut } = useApp();
+  const [said, setSaid] = useState<string | null>(null);
+  const sending = useRef(false);
+  /** a form the page's server action saves: sent once, then the page it answers with */
+  const send = async () => {
+    if (sending.current) return;
+    sending.current = true; setSaid(null);
+    try {
+      if (a['data-action'] === 'signOut') { await signOut(); return; }
+      const r = await act<{ next: string | null }>('fn', 'common.formAction', { action: JSON.parse(String(a['data-bound'])), values });
+      if (!r.ok) setSaid(r.message); else if (r.data.next) ctx.open(r.data.next); else ctx.reload();
+    } finally { sending.current = false; }
+  };
   const submit = () => {
+    if (a['data-action']) { void send(); return; }
     const q = formQuery(values);
     ctx.open(q ? `${action}?${q}` : action);
   };
@@ -1043,7 +1060,7 @@ function GetForm({ n }: { n: SNode }) {
   const dates = hasDate(n);
   const set = (k: string, v: string) => setValues((o) => withValue(o, k, v));
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
-  return <FormCtx.Provider value={{ dates, values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
+  return <FormCtx.Provider value={{ dates, values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} />{said ? <Notice tone="bad">{said}</Notice> : null}</View></AreaForm.Provider></FormCtx.Provider>;
 }
 /** A form field's value and change, inside a GET form; null outside one. */
 export const useFormField = (name: string | undefined): { value: string; set: (v: string) => void; submit: () => void } | null => {

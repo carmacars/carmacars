@@ -3,7 +3,8 @@ import { Linking, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp } from '@/app-state';
 import { color, font, radius, space, textSize, type } from '@/theme';
-import { Appear, Busy, Button, Failed, Notice, Screen, Small } from '@/ui/kit';
+import { Appear, Busy, Button, Notice, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Bullets } from '@/ui/bullets';
 import { StepHead, useGo } from '@/ui/renter/parts';
 import { useView } from '@/ui/renter/load';
@@ -105,7 +106,7 @@ export default function RentalWalkthrough() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.walkthrough', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   return (
     <Screen grouped testID="renter-walkthrough" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />

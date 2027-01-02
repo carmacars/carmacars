@@ -1,7 +1,8 @@
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { type, TITLE } from '@/theme';
-import { Busy, Failed, Screen } from '@/ui/kit';
+import { Busy, Screen } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Section } from '@/ui/renter/parts';
 import { TipPicker } from '@/ui/renter/money';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -13,7 +14,7 @@ export default function Tip() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.tip', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   return (
     <Screen grouped testID="tip" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />

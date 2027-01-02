@@ -17,7 +17,11 @@ export async function accidentPage(path: string): Promise<PageDoc | null> {
   const A = await import('@/features/accident-help/content');
   let h1 = A.HUB_TITLE, lead = `Call 911 if anyone is hurt. Then call CarmaCars before anyone else about the car. ${A.CALL_SUB}`;
   let m: RegExpExecArray | null;
-  if ((m = /^\/accident-help\/in\/([a-z0-9-]+)$/.exec(path))) { const c = A.findCity(m[1]!); if (!c) return null; h1 = A.cityTitle(c.name); lead = A.cityLead(c.name); }
+  let city: ReturnType<typeof A.findCity> = null, extra: typeof A.STEPS = [];
+  if ((m = /^\/accident-help\/(?:in\/([a-z0-9-]+)|situation)\/([a-z0-9-]+)$/.exec(path))) {
+    city = m[1] ? A.findCity(m[1]) : null; const x = A.findScenario(m[2]!); if (!x || (m[1] && !city)) return null;
+    h1 = A.scenarioTitle(x.name, city?.name); lead = A.scenarioLead(x.lead, city?.name); extra = x.extra;
+  } else if ((m = /^\/accident-help\/in\/([a-z0-9-]+)$/.exec(path))) { city = A.findCity(m[1]!); if (!city) return null; h1 = A.cityTitle(city.name); lead = A.cityLead(city.name); }
   else if ((m = /^\/accident-help\/insurer\/([a-z0-9-]+)$/.exec(path))) { const i = A.findInsurer(m[1]!); if (!i) return null; h1 = A.insurerTitle(i.name); lead = A.insurerLead(i.name); }
   else if (path !== A.ACCIDENT_HUB) return null;
   const s = await getSettings();
@@ -25,10 +29,11 @@ export async function accidentPage(path: string): Promise<PageDoc | null> {
   return { page: path.slice(1), title: h1, h1, lead: A.CALL_SUB, dark: true, blocks: [
     ...(s.phone ? [{ t: 'b-buttons', items: [{ label: W.call(s.phone_display), to: `tel:${s.phone}`, primary: true }] } as PageBlock] : []),
     ...answer(lead, A.answerRows(s.brand_name), W.short),
-    { t: 'h', text: W.steps }, { t: 'steps', items: A.STEPS.map((x) => ({ title: x.title, body: x.text })) },
+    { t: 'h', text: W.steps }, { t: 'steps', items: [...extra, ...A.STEPS].map((x) => ({ title: x.title, body: x.text })) },
     { t: 'faq', title: W.faq, items: [...A.FAQ] },
     { t: 'h', text: W.where },
     { t: 'links', items: A.ACCIDENT_CITIES.map((c) => ({ label: W.city(c.name), to: A.cityPath(c.slug) })) },
+    { t: 'links', items: A.ACCIDENT_SCENARIOS.map((x) => ({ label: `Car accident: ${x.name}${city ? ` in ${city.name}` : ''}`, to: city ? A.cityScenarioPath(city.slug, x.slug) : A.scenarioPath(x.slug) })) },
     { t: 'links', items: A.ACCIDENT_INSURERS.map((i) => ({ label: W.insurer(i.name), to: A.insurerPath(i.slug) })) },
     { t: 'links', items: [{ label: A.HUB_TITLE, to: A.ACCIDENT_HUB }, { label: 'Insurance replacement rentals', to: '/car-rental/insurance-replacement' }, { label: 'Our body shop', to: '/body-shop' }] }
   ] };

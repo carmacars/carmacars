@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { money } from '@/logic/format';
 import { color, font, radius, space, type } from '@/theme';
-import { Busy, Failed, Pair, Screen, Small } from '@/ui/kit';
+import { Busy, Pair, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Dl, Section, StepHead } from '@/ui/renter/parts';
 import { useView } from '@/ui/renter/load';
 import type { ReportPhoto } from '@/logic/renter/shared';
@@ -25,7 +26,7 @@ export default function ConditionReport() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.report', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const r = v.data;
   return (
     <Screen grouped testID="renter-report" onRefresh={v.reload} refreshing={v.refreshing}>

@@ -4,7 +4,8 @@ import { useApp } from '@/app-state';
 import { money } from '@/logic/format';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
-import { Busy, Button, Failed, P, Pair, Screen, Small } from '@/ui/kit';
+import { Busy, Button, P, Pair, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Section } from '@/ui/renter/parts';
 import { PayOffline } from '@/ui/renter/money';
 import { useView } from '@/ui/renter/load';
@@ -17,7 +18,7 @@ export default function AddonPay() {
   const router = useRouter();
   const v = useView('renter.addonPay', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const u = v.data;
   return (
     <Screen grouped testID="renter-addon-pay" onRefresh={v.reload} refreshing={v.refreshing}>

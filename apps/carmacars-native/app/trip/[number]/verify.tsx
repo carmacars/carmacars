@@ -8,7 +8,8 @@ import { API_URL, fileBlob, photoProblem, takePhoto, type Shot } from '@/native'
 import { ID_TARGET_BYTES, putWithProgress } from '@/shared';
 import { loadTrip, type TripData } from '@/trip-data';
 import { color, radius, space, type } from '@/theme';
-import { Appear, Badge, Busy, Button, Card, Failed, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { Appear, Badge, Busy, Button, Card, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { BOOK_NOW, bookNowWords, whenTo } from '@/logic/renter/shared';
 import { StepHead } from '@/ui/renter/parts';
 import { RenterTop } from '@/ui/account/top';
@@ -47,7 +48,7 @@ export default function Verify() {
   const [filled, setFilled] = useState(false);
   if (v.data?.licence && !filled) { setFilled(true); setLic({ licence_number: v.data.licence.number, licence_class: v.data.licence.class, licence_issuer: v.data.licence.issuer, licence_expiry: v.data.licence.expiry }); }
   if (trip.loading) return <Screen grouped><Busy /></Screen>;
-  if (!trip.data) return <Failed message={trip.error ?? 'Not loaded.'} onRetry={trip.reload} />;
+  if (!trip.data) return <TripFailed v={trip} message="This page could not be loaded." />;
   const b = trip.data.booking;
   // before the offer is accepted only the renter's licence is asked for; after, every driver's (the site's verify page)
   const early = ['requested', 'offered'].includes(b.status);

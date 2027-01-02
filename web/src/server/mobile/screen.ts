@@ -163,6 +163,8 @@ export async function walk(node: ReactNode | Promise<ReactNode>, st: { n: number
       const x = props[k];
       if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') (n.a ??= {})[k] = x;
     }
+    // a form a server action saves (Triage of a bug report): the action's name and its signed arguments, for common.formAction
+    if (type === 'form' && typeof props.action === 'function') { const act = (await plain(props.action, st)) as { name?: string } | null; if (act?.name) { (n.a ??= {})['data-action'] = act.name; n.a['data-bound'] = JSON.stringify(act); } }
     if (props.style && !SVG_TAGS.has(type)) { const st1 = screenStyle(props.style); if (st1) (n.a ??= {}).style = st1; }
     if (type === 'input' || type === 'textarea' || type === 'select') {
       const dv = props.defaultValue ?? props.value;

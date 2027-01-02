@@ -214,7 +214,7 @@ export const APP_SCREENS: Record<ScreenKind, string> = {
     (tabs)/profile`,
   link: `
     careers/book/[token]/confirm careers/book/[token]/index careers/call/[token] careers/interview/[token] careers/sales-yes/[token]
-    link/gift-card/[token] link/meet/[token] link/partner/[id]/[key] link/pay/[token] link/returned/[token] link/review/[token] link/sign/document/[token]
+    link/gift-card/[token] link/invoice/[token] link/meet/[token] link/partner/[id]/[key] link/pay/[token] link/returned/[token] link/review/[token] link/sign/document/[token]
     link/sign/agreement/[token] link/sign/driver/[token] link/sign/owner/[token] link/unsubscribe/[token] list-your-car/apply partner-invite/[token]`,
   plain: `
     +not-found kiosk auth/alert-call auth/callback auth/choose-portal auth/create-account auth/link-expired auth/reset-password auth/two-step-setup
