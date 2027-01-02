@@ -122,6 +122,7 @@ jq -n --slurpfile o "$W/objects.json" --slurpfile s "$W/server.json" --argjson f
      logical_nightly: {backups: ($logs | length), bytes: ($log | sum), newest_bytes: $log1,
                        oldest: ($logs | first | .folder // null), newest: ($logs | last | .folder // null)},
      storage_files: {current_files: ($stc | length), current_bytes: ($stc | sum), trash_files: ($stt | length), trash_bytes: ($stt | sum),
+                     by_bucket: ($all | map(select(.k | startswith("storage/"))) | map(. + {p: (.k | split("/") | if .[1] == "trash" then "trash " + (.[3:] | map(select(. != "stub")) | .[0] // "") else "current " + (.[2:] | map(select(. != "stub")) | .[0] // "") end)}) | group_by(.p) | map({key: .[0].p, value: {files: length, mb: (sum / 1e6 | floor)}}) | from_entries),
                      trash_days: ($stt | map(.k | split("/")[2]) | unique | length), server_bytes: $srv.storage_files_bytes,
                      server_files: $srv.storage_files, timer: $srv.storage_backup_timer, last: ($srv.storage_backup_last // {}),
                      projected_bytes: ($files * 1.25 + $trash | floor)},

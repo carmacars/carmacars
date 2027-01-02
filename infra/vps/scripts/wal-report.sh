@@ -24,6 +24,29 @@ P "select n.nspname || '.' || c.relname, pg_size_pretty(pg_total_relation_size(c
 P "select datname, pg_size_pretty(pg_database_size(oid)) from pg_database where datallowconn order by pg_database_size(oid) desc" 5
 echo "== uploaded files by bucket: files, MB, average KB, added in the last 7 days (MB)"
 P "select bucket_id, count(*), round(sum((metadata->>'size')::bigint) / 1e6) as mb, round(avg((metadata->>'size')::bigint) / 1e3) as avg_kb, round(coalesce(sum((metadata->>'size')::bigint) filter (where created_at > now() - interval '7 days'), 0) / 1e6) as mb_7d from storage.objects group by 1 order by 3 desc nulls last"
+echo "== files on the disk that no record of the site names, by bucket: files, MB (the copy in the backup bucket holds them too)"
+V=/opt/carmacars/supabase/volumes/storage
+known=$(mktemp); disk=$(mktemp)
+docker exec supabase-db psql -U supabase_admin -d postgres -XAtc "select bucket_id || '/' || name || '/' || version from storage.objects where version is not null" | sort > "$known"
+find "$V" -type f -printf '%P\t%s\n' | sed -E 's#^(stub/stub/|[^/]+/stub/)##' | sort > "$disk"
+echo "records: $(wc -l < "$known"), files: $(wc -l < "$disk")"
+awk -F '\t' -v K="$known" 'BEGIN { while ((getline l < K) > 0) k[l] = 1 } { split($1, a, "/"); t[a[1]]++; if (!($1 in k)) { n[a[1]]++; b[a[1]] += $2 } } END { for (x in t) if (x ~ /^[a-z-]+$/) printf "%s | files %d | without a record %d | %.0f MB\n", x, t[x], n[x], b[x] / 1e6 }' "$disk" | sort
+rm -f "$known" "$disk"
+echo "== the visit records of REQ-367: rows by choice, their copies in the audit log"
+P "select choice, count(*), min(recorded_at)::date, max(recorded_at)::date from cookie_consents group by 1 order by 2 desc"
+P "select entity_table, count(*), min(at)::date, max(at)::date, count(*) filter (where at > now() - interval '24 hours') as last_24h from audit_log group by 1 order by 2 desc" 15
+P "select 'audit copies of implied records', count(*) from audit_log where entity_table = 'cookie_consents' and action = 'INSERT' and after->>'choice' = 'implied'"
+P "select 'game plays: all, last 24 h, ever opened, last 24 h opened', count(*), count(*) filter (where created_at > now() - interval '24 hours'), count(revealed_at), count(revealed_at) filter (where created_at > now() - interval '24 hours') from game_plays"
+P "select 'plays of the last 24 h by trigger', trigger, context, count(*) from game_plays where created_at > now() - interval '24 hours' group by 2, 3 order by 4 desc" 8
+echo "== compressed size of a whole table, from a sample (MB): gzip 6 as the nightly dump has it, zstd 9, rows"
+for t in audit_log:0.5 cookie_consents:1 ca_addresses:1 game_plays:3 lens_recordings:10 notification_outbox:10; do
+  n=${t%%:*}; pct=${t##*:}; f=$(mktemp)
+  docker exec supabase-db psql -U supabase_admin -d postgres -Xqc "set statement_timeout = '60s'" -c "copy (select * from public.$n tablesample system ($pct)) to stdout" > "$f" 2> /dev/null
+  z=$(command -v zstd > /dev/null && zstd -9 -q -c "$f" | wc -c || echo 0)
+  awk -v n="$n" -v p="$pct" -v g="$(gzip -6 -c "$f" | wc -c)" -v z="$z" -v r="$(wc -l < "$f")" 'BEGIN { printf "%s | gzip %.0f | zstd %.0f | sampled rows %d\n", n, g * 100 / p / 1e6, z * 100 / p / 1e6, r }'
+  rm -f "$f"
+done
+echo "== the second copy on Google Drive: $(jq -r '"\(.state) at \(.at), \(.database_copies // 0) database copies"' /opt/carmacars/state/drive-backup.json 2> /dev/null || echo 'no result yet')"
 echo "== scheduled jobs by runs a day"
 P "select j.jobname, j.schedule, count(*) as runs_24h from cron.job_run_details d join cron.job j using (jobid) where d.start_time > now() - interval '24 hours' group by 1, 2 order by 3 desc" 30
 echo "== the log's own records, newest files on the server (at most 60), by kind and by table"
@@ -35,7 +58,7 @@ n=${#done_segs[@]}; from=$((n > 60 ? n - 60 : 0))
 if [ "$n" -gt 0 ]; then
   first=${done_segs[$from]}; last=${done_segs[$((n - 1))]}
   echo "files: $((n - from)), from $(date -u -d "@$(stat -c %Y "$DATA/pg_wal/$first")" +%FT%TZ) to $(date -u -d "@$(stat -c %Y "$DATA/pg_wal/$last")" +%FT%TZ)"
-  dump() { docker exec supabase-db nice -n 19 pg_waldump -q -p /var/lib/postgresql/data/pg_wal "$first" "$last" 2> /dev/null; }
+  dump() { docker exec supabase-db nice -n 19 pg_waldump -q -p /var/lib/postgresql/data/pg_wal "$first" "$last" 2> /dev/null || echo "pg_waldump stopped with $?" >&2; }
   map=$(mktemp); P "select pg_relation_filenode(c.oid), case when c.relkind = 'i' then coalesce((select t.relname || ' (index ' || c.relname || ')' from pg_index i join pg_class t on t.oid = i.indrelid where i.indexrelid = c.oid), c.relname) when c.relkind = 't' then coalesce((select t.relname || ' (long values)' from pg_class t where t.reltoastrelid = c.oid), c.relname) else c.relname end from pg_class c where pg_relation_filenode(c.oid) is not null" 100000 > "$map"
   # only the record's kind, its length, its first relation and whether it holds full pages are read from each line
   dump | awk -v M="$map" '
@@ -51,4 +74,8 @@ if [ "$n" -gt 0 ]; then
   rm -f "$map"
 fi
 echo "== raw size of the log files still on the server: $(du -sm "$DATA/pg_wal" | cut -f1) MB; waiting to be sent: $(find /opt/carmacars/wal-spool -type f 2>/dev/null | wc -l) files"
+# the counters as they are: two reports an hour apart give what each statement wrote in between
+echo "== counters at $(date -u +%FT%TZ)"
+P "select 'raw-wal', wal_records, wal_fpi, wal_bytes from pg_stat_wal"
+P "select 'raw-stmt', $NAME as fn, sum(calls), sum(wal_bytes), sum(wal_fpi) from pg_stat_statements group by 2 having sum(wal_bytes) > 1e6 order by 4 desc" 200
 exit 0
