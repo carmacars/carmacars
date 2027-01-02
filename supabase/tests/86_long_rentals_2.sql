@@ -203,6 +203,8 @@ update rental_agreement_signers set link_sent_at = null, link_sent_count = 0 whe
 insert into users (id, email, full_name) values (test.id('rq1565_cs'), 'cs@rq1565.test', 'Rq Agent'); update agent_roles set user_id = coalesce(user_id, test.id('rq1565_cs')), enabled = true where role = 'cs';
 savepoint s; update bookings set do_not_email = true where id = test.drgap();
 select app.signing_chase(pg_temp.rq1565_at(0));
+rollback to s;   -- past its return
+select app.signing_chase((date_trunc('day', return_at at time zone 'America/Toronto') + interval '1 day 12 hours') at time zone 'America/Toronto') from bookings where id = test.drgap();
 select (pg_temp.rq1565_count('links'))::text as rq1 \gset
 rollback to s; savepoint s; update bookings set insurer_id = (select id from insurers order by id limit 1) where id = test.drgap();
 select app.signing_chase(pg_temp.rq1565_at(0));
@@ -222,7 +224,7 @@ select (pg_temp.rq1565_count('chases'))::text as rq5 \gset
 select app.signing_chase(pg_temp.rq1565_at(3));
 select (pg_temp.rq1565_count('chases'))::text as rq6 \gset
 rollback;
-select test.eq('REQ-1565: a booking marked do not email gets no link by itself', :'rq1', '0');
+select test.eq('REQ-1565: a booking marked do not email, or past its return, gets no link by itself', :'rq1', '0');
 select test.eq('REQ-1565: a renter whose rental an insurer pays is never sent the link by itself', :'rq2', 'true:0:0');
 select test.eq('REQ-1565: out with nothing signed for today: the link goes out, once, whatever went to a driver', :'rq3', '2:0');
 select test.eq('REQ-1565: a day later customer service follows up, once', :'rq4', '2:1');

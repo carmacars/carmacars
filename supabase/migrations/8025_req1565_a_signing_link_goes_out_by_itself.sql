@@ -24,9 +24,12 @@ begin
        and coalesce(b.bill_to, 'renter') = 'renter' and b.insurer_id is null and b.insurer_adjuster_id is null and b.insurer_rate_id is null
        and coalesce(b.handed_over_at, b.pickup_at) < p_now - interval '2 hours' and a.opened_at < p_now - interval '30 minutes'
        and nullif(btrim(coalesce(g.signer_email, '')), '') is not null
+       and b.return_at > p_now   -- past its return nobody knows that the car is still out: a person looks first
+       and not app.booking_is_test(b.id) and not app.agent_leaves(app.convo_person('r:' || b.renter_id))
        and not app.agreement_signed_for(b.id, p_now) and not app.person_only(g.signer_email, n.mobile)
      order by a.opened_at
   loop
+    exit when n >= 3;   -- a few an hour, never everybody at once
     begin
       select greatest(r.link_sent_at, max(e.created_at)) into v_sent from app_events e where e.code = 'renter_agreement_ready' and e.entity_id = r.agreement_id and e.payload ->> 'signer_id' = r.signer_id::text;   -- a driver's own link is not the renter's
       if v_sent is null then
