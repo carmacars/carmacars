@@ -18101,3 +18101,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req805_person_reads.sql (REQ-1567)
 - Done when: live, the list holds the newest 300.
 - Live check: sql select pg_get_functiondef('public.server_msg(uuid,text,jsonb)'::regprocedure) like '%order by r.pinned desc, r.last_at desc nulls last limit 300%'
+
+### REQ-1569 Money owed is chased without being told
+- Status: open (recorded Jan 2 2027; code for the first release after the usage reset; migrations 8058 to 8060 reserved)
+- Asked: Jan 2 2027, 1:01 pm
+- His words: "There's a bunch of people that owe money right now. I don't know if the finance agent is chasing them. For example, like that truck renter that returned it late and we had to pick it up from them, and the damage that was caused on one of the cars, and the person was supposed to pay for it, and outstanding rentals from a bunch of other people. Can you please chase that? Or make sure the agents do it, actually, and figure out why they weren't doing it on their own. And make sure that in the future they do it on their own. I shouldn't be instructing this stuff."
+- Follows: REQ-1539 (7963)
+- Causes found: (1) app.collect_owed counts only the booking balance and billed later charges, so a damage claim (CL-1004) is never asked for; (2) app.collect_gaps waits 20, 44, 68 hours and more, also while the car is out; (3) a missed promise counts only when a Finance run wrote PROMISED, not when another agent or a person read it; (4) return charges nobody billed sit as To dos with no question and no end date; (5) a deposit recorded as held but never taken stops requests on a returned booking (CC-10137); (6) a late return or our collection of a car with no recorded time, place or collector bills nothing and asks nobody.
+- To build, in this order: a) a claim the renter must pay is a row of collect_owed (amount less deposit used and payments), with its pay link; b) next request after 20 hours while the car is out, and the morning after a missed day or time whoever read it; c) a return-charge To do becomes one question (bill or waive) with a two day reminder; d) a lapsed or never taken deposit does not hold the request; e) a late or collected return with missing facts asks the field person the same day. Then the same in the Almash brands that collect balances.
+- Live now without code: Finance agent Extra instructions (Agent desk) and task AG-7067.
+- Test: one database test per cause in a) to e)
+- Done when: each cause above has a passing test and is live, and nobody owing money is left without a next request date or an open question.
