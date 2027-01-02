@@ -139,7 +139,7 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
   return (
     <div className="fd-fix stack" id="fix-deposit" data-testid="fix-deposit">
       <p className="small">Deposit {money(r.deposit_cents)}{offline !== r.deposit_cents && !r.deposit_card_only ? ` on a credit card, ${money(offline)} in cash or by e-Transfer` : ''}{j.ready?.deposit === 'declined' ? ': the card was declined. Ask for another credit card in the renter’s name.' : '.'}</p>
-      {!cardOn(cardState) ? <CardPausedNote compact card={cardState} bookingNumber={b.booking_number} depositCents={offline} /> : <><button type="button" className="btn btn--primary fd-wide" disabled={card} onClick={hold} data-testid="fix-deposit-card" aria-describedby="why-readyresolve-134">
+      {!cardOn(cardState) ? (r.deposit_card_only ? <p className="alert alert--warn small" data-testid="fix-deposit-paused"><span>Card payments are paused. Call the office before you hand over the car.</span></p> : <CardPausedNote compact card={cardState} bookingNumber={b.booking_number} depositCents={offline} />) : <><button type="button" className="btn btn--primary fd-wide" disabled={card} onClick={hold} data-testid="fix-deposit-card" aria-describedby="why-readyresolve-134">
         {card ? 'Opening' : 'Card hold: hand this phone to the renter'}</button><WhyDisabled id="why-readyresolve-134" why={card ? 'Opening the card form' : null} /></>}
       {cardErr && <p className="alert alert--error small" role="alert"><span>{cardErr}</span></p>}
       {r.deposit_card_only && <p className="small" data-testid="fix-deposit-card-only">Credit card coverage: the deposit goes on that card only. No cash or e-Transfer. For another way, call the office.</p>}
