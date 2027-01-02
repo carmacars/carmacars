@@ -181,7 +181,7 @@ function decl(p, raw, v, t) {
     case 'grid-auto-flow': if (/column/.test(val)) v.$autocol = true; break;
     // columns of a set width in one row (a strip swiped sideways: the week of shifts, 86% a day); equal shares (1fr) stay a plain row
     case 'grid-auto-columns': { const n = len(val) ?? len(/^max\(([\d.]+rem),/.exec(val)?.[1] ?? ''); v.$swipe = n === null || /fr|minmax/.test(val) ? null : n; break; }
-    case 'grid-column': if (/1\s*\/\s*-1|span\s+(\d+)/.test(val)) v.$span = /1\s*\/\s*-1/.test(val) ? 99 : +val.match(/span\s+(\d+)/)[1]; break;
+    case 'grid-column': if (/1\s*\/\s*-1|span\s+(\d+)/.test(val)) v.$span = /1\s*\/\s*-1/.test(val) ? 99 : +val.match(/span\s+(\d+)/)[1]; else if (/^\s*\d+\s*$/.test(val)) v.$col = +val - 1; break;
     case 'width': case 'height': case 'min-width': case 'min-height': case 'max-width': case 'max-height': {
       const n = len(val); if (n === null) break; const k = p.replace(/-(\w)/g, (_, c) => c.toUpperCase());
       if (typeof n === 'string' || (n >= 0 && n <= 2000)) v[k] = n; break;

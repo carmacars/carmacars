@@ -226,6 +226,8 @@ function Chat({ side, convo, row, base, field, keep, pic, open, onBack, onChange
   const [info, setInfo] = useState(false);
   const [handover, setHandover] = useState(false);
   const [cars, setCars] = useState<Pics>({});
+  // REQ-1400, as on the website: the words show the moment Send is pressed, marked until the server has them
+  const [sending, setSending] = useState<{ convo: string; body: string } | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   usePullHold(true); // the conversation renews itself; a drag down in it only reads back up
   const newest = useNewest(() => scroll.current?.scrollToEnd({ animated: false }));
@@ -268,10 +270,11 @@ function Chat({ side, convo, row, base, field, keep, pic, open, onBack, onChange
       <InnerScroll ref={scroll} testID="msg-log" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 12, paddingBottom: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" onScroll={newest.onScroll} onContentSizeChange={newest.onContentSizeChange} onLayout={newest.onContentSizeChange}>
         {!t ? <Text style={[s.whoS, { textAlign: 'center' }]}>Loading</Text> : !t.items.length ? <View style={{ flex: 1, justifyContent: 'center' }}><Nothing icon="chat" title="No messages yet. Say hello." /></View>
           : t.items.map((x, i) => <Bubble key={x.id} m={x} prev={t.items[i - 1]} next={t.items[i + 1]} side={side} convo={convo} theirRead={t.their_read} />)}
+        {sending?.convo === convo ? <View testID="msg-sending" style={{ opacity: 0.6 }}><BubbleBox mine><Text style={said(true)}>{sending.body}</Text></BubbleBox><Under mine>Sending</Under></View> : null}
         {t?.typing.length ? <Typing label={Msg.typingWords(t.typing)} /> : null}
       </InnerScroll>
       {err ? <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}><Notice tone="bad">{err}</Notice></View> : null}
-      {t ? <Composer keep={keep} side={side} convo={convo} t={t} field={field} onSent={async () => { newest.now(); await load(); onChange(); }} onErr={setErr} /> : null}
+      {t ? <Composer keep={keep} side={side} convo={convo} t={t} field={field} onSent={async () => { newest.now(); await load(); onChange(); }} onErr={setErr} onSending={(body) => { setSending(body === null ? null : { convo, body }); newest.now(); }} /> : null}
       <Drawer open={menu} title={title} onClose={() => setMenu(false)}>
         <ListRow icon="info" label="Details" onPress={item(() => setInfo(true))} testID="msg-details" />
         <ListRow icon="pinned" label={t?.state?.pinned ? 'Unpin' : 'Pin'} onPress={item(() => void act('pin', { on: !t?.state?.pinned }))} testID="msg-pin" />
@@ -325,7 +328,7 @@ function FileView({ side, convo, f, light }: { side: Side; convo: string; f: Msg
     <View style={{ flexShrink: 1 }}><Text numberOfLines={2} style={[said(light), { fontFamily: font.semi }]}>{voice ? 'Play the voice note' : f.name}</Text>{voice ? null : <Text style={{ fontFamily: font.text, fontSize: textSize.xs, color: light ? color.onDarkSoft : GREY }}>{`${Math.max(1, Math.round(f.bytes / 1024))} KB`}</Text>}</View></Pressable>;
 }
 
-function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; side: Side; convo: string; t: Msg.Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void }) {
+function Composer({ keep, side, convo, t, field, onSent, onErr, onSending }: { keep: Keep; side: Side; convo: string; t: Msg.Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void; onSending: (body: string | null) => void }) {
   const m = useMsg();
   const [text, setText] = useState(keep.text ?? '');
   const [busy, setBusy] = useState(false);
@@ -350,6 +353,8 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
     if (!body.trim() && !fileId) return;
     setBusy(true); onErr('');
     let unsent = false;
+    const shown = !note && !fileId; // a note is not a message and a file has no words to show yet
+    if (shown) { onSending(body); setText(''); }
     try {
       if (side !== 'staff') await m.act(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await m.act('staff', 'note', { key: convo, body });
@@ -359,10 +364,14 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
         const r = await m.act<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
         unsent = r?.emailed === false && (!held || email);
       }
-      setText(''); if (last) setAnyway(false);
+      if (!shown) setText(''); if (last) setAnyway(false);
       await onSent();
       if (unsent) onErr(Msg.NOT_EMAILED_WORDS);
-    } catch (e) { onErr(words(e, 'Not sent')); }
+    } catch (e) {
+      if (shown) setText((typed) => (typed ? `${body}\n${typed}` : body)); // the words come back, ahead of anything typed since
+      onErr(words(e, 'Not sent'));
+    }
+    if (shown) onSending(null);
     setBusy(false);
   };
   // several go one after another, the typed words with the last one

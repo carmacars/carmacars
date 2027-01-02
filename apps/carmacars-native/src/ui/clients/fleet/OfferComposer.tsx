@@ -44,7 +44,6 @@ const COVER_SHORT: Record<string, string> = { '1': 'Their own car insurance', '2
 const COVER_HELP: Record<string, string> = { '1': 'Option 1: the renter\'s own car insurance covers the rental (OPCF 27 on their policy).', '2': 'Option 2: the rental coverage of the credit card they pay with.', '3': 'Option 3: they buy our Protection Plan; its price is added to the offer.' };
 const cents0 = (s: string) => Number(String(s).replace(/[$,\s]/g, '')) > 0;
 const lineLabel = (l: Line) => l.description || l.charge_type.replace(/_/g, ' ');
-const key2 = (a: string) => a.toUpperCase().replace(/[^A-Z0-9]/g, '');
 // the wall-clock times typed here are Toronto time; the server takes instants
 const instant = (local: string): string | null => {
   if (!LOCAL_AT.test(local)) return null;
@@ -198,7 +197,6 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const [found, setFound] = useState<Found[]>([]);
   const [chosen, setChosen] = useState<Found | null>(draft?.data.chosen ?? null);
   const [adding, setAdding] = useState(!!leadId && !draft?.data.chosen);
-  const [carQ, setCarQ] = useState('');
   const [carType, setCarType] = useState('');
   const [freeOnly, setFreeOnly] = useState(false);
   const [addons, setAddons] = useState<AddonChoice[]>(draft?.data.addons ?? []);
@@ -428,8 +426,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const hstShown = b ? b.hst_at_booking_cents + b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + hstDelta(l), 0) : 0;
   const difference = b && fresh ? totalDifference(taxMode === 'after' ? b.total_due_at_booking_cents : b.total_due_at_booking_cents - b.hst_at_booking_cents, totalCents, usd) : '';
   const tw = taxMode === 'after' ? 'HST included' : 'before tax';
-  const cars = (form?.cars ?? []).filter((c) => { const k = carQ.trim().toLowerCase(); return (!k || `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''}`.toLowerCase().includes(k))
-    && (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
+  const cars = (form?.cars ?? []).filter((c) => (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id));
   const bodyTypes = [...new Set((form?.cars ?? []).map((c) => c.body_type).filter((x): x is string => !!x))].sort();
   const classes = [...new Set((form?.cars ?? []).map((c) => c.class).filter((x): x is string => !!x))].sort();
   const car = form?.cars.find((c) => c.id === f.vehicle_id);
@@ -540,11 +537,6 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
       </>, 'oc-step-renter')}
 
       {step('Which car', 'Search by car code, plate or name. Each car says whether it is available for these dates.', <>
-        <Field label="Find the car" placeholder="Car code, plate or name" value={carQ} testID="oc-car-q" autoCapitalize="none" onChangeText={(v) => {
-          setCarQ(v); const k = key2(v);
-          const hit = k.length >= 4 ? form?.cars.find((c) => key2(c.car_code ?? '') === k || key2(c.car_code ?? '') === `CC${k}` || key2(c.plate ?? '') === k) : undefined;
-          if (hit) set('vehicle_id')(hit.id);
-        }} />
         <CarPick label="Car" testID="oc-vehicle_id" value={f.vehicle_id} placeholder={`Choose the car (${cars.length})`} onChange={set('vehicle_id')}
           options={cars.map((c) => [c.id, `${c.outside_fleet ? 'NOT INSURED · ' : ''}${c.free === false ? 'Not available · ' : c.free ? 'Available · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`])} />
         {car ? <View testID="oc-car-free">{car.free === false ? <Small style={{ color: color.red }}>Not available for these dates: another rental, a block or the cleaning time is in the way.</Small> : car.free ? <Small>Available for these dates.</Small> : null}</View> : null}
