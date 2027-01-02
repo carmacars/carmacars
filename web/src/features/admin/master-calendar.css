@@ -31,7 +31,7 @@
 .mcal.mcal .mcal__bar .input, .mcal.mcal .mcal__bar .select { border-radius: var(--ui-r-tile); background: var(--white); min-height: 40px !important; font-size: 1rem; padding-block: 0; }
 .mcal.mcal .mcal__bar .btn { min-height: 40px; }
 .mcal.mcal .mcal__bar .check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--fs-sm); white-space: nowrap; }
-.mcal.mcal .mcal__bar .check input { width: 20px; height: 20px; }
+.mcal.mcal .mcal__bar .check input:not(.switch) { width: 20px; height: 20px; }
 @media (max-width: 40rem) {
   .mcal .mcal__bar { padding: var(--s-2); }
   .mcal .mcal__bar .row { width: 100%; }

@@ -833,6 +833,38 @@ rollback;
 select test.eq('REQ-1545: invoice, estimate, adjuster email, fax and the older email button with another car are refused; an email that says which car was driven is not', :'rq15_stop', repeat('The insurer''s paperwork names the/', 5) || 'ok');
 select test.eq('REQ-1545: an order to bill another car is no answer, and an agent cannot record one; one To do', :'rq15_no' || '/' || :'rq15_todo', 'car_told:/A person records what the insurer/1');
 select test.eq('REQ-1545: once the insurer was told the car driven it goes, and it leaves the To do', :'rq15_go', 'ok/0');
+-- REQ-1549: on hold, nothing goes to the insurer, whatever car it names; only an Admin lifts it
+begin;
+create function test.rq49err(p text) returns text language plpgsql as $$ begin execute p; return 'ok'; exception when others then return left(sqlerrm, 7); end $$;
+create function test.rq49sends() returns text language sql as $$ select concat_ws('/',
+  test.rq49err(format($q$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "email": false}')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "kind": "estimate"}')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select app.booking_email_send(test.id('rq6_admin'), '{"booking": "%s", "to": "adjuster", "subject": "Your claim", "body": "Any news on this claim?"}')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select public.server_insurer_fax_prepare(test.id('rq6_fin'), '%s')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select app.send_insurer_invoice_email(test.id('rq6_fin'), '%s')$q$, (select id from insurer_invoices where booking_id = (select id from test.rq14b where k = 'jeep') limit 1))),
+  test.rq49err(format($q$select app.admin_do_0030(test.id('rq6_admin'), 'insurer_invoice_send', '{"id": "%s"}')$q$, (select id from insurer_invoices where booking_id = (select id from test.rq14b where k = 'jeep') limit 1)))) $$;
+select count(*) as rq49_n from tasks \gset
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq14n('jeep'), 'hold', 'The car is not confirmed.')) is not null as rq49_x \gset
+select test.rq49sends() as rq49_held, (app.insurer_rental_json(test.id('rq6_admin'), jsonb_build_object('booking', test.rq14n('jeep'))) #>> '{hold,reason}') as rq49_why, (select count(*) from tasks) - :rq49_n as rq49_todos \gset
+select test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_cs'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_cs \gset
+select set_config('app.via', 'via Claude: an Admin', true);
+select test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_via \gset
+select set_config('app.via', '', true);
+-- through a real key, as the connector sends it: refused in the preview and in the confirm, and a reason still goes on
+select app.api_key_create(test.id('rq6_admin'), test.id('rq6_admin'), 'Hold', array['admin:read', 'admin:write'], encode(sha256('cc_live_rq49'), 'hex'), 'cc_live_rq49') is not null as rq49_x \gset
+create function test.rq49key(p_hold text) returns text language sql as $$ select (x ->> 'ok') || coalesce(': ' || (x ->> 'error'), '') from app.api_call(encode(sha256('cc_live_rq49'), 'hex'), 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'hold', p_hold), 'test') x $$;
+-- a confirm of a lift previewed before 8000
+with pv as (insert into api_previews (key_id, user_id, tool, args) select k.id, k.user_id, 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'hold', '') from api_keys k where k.prefix = 'cc_live_rq49' returning id)
+select id as rq49_pv from pv \gset
+select app.api_call(encode(sha256('cc_live_rq49'), 'hex'), 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'hold', '', 'confirm', true, 'preview_id', :'rq49_pv'), 'test') ->> 'error' as rq49_confirm \gset
+select test.rq49key('') || '/' || test.rq49key(null) || '/' || test.rq49key('Still not confirmed.') || '/' || (select count(*) from insurer_holds) as rq49_key \gset
+select
+  test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_admin \gset
+select split_part(test.rq49sends(), '/', 1) || '/' || (select count(*) from insurer_holds) as rq49_after \gset
+rollback;
+select test.eq('REQ-1549: on hold, the invoice, estimate, adjuster email, fax, older email button and Mark sent are refused; no To do', :'rq49_held' || '/' || :'rq49_why' || '/' || :'rq49_todos', repeat('On hold/', 6) || 'The car is not confirmed./0');
+select test.eq('REQ-1549: an Admin''s connector key cannot lift it, and can put it on', :'rq49_confirm' || '/' || :'rq49_key', 'An Admin lifts a hold, on the rental''s page/' || repeat('false: An Admin lifts a hold, on the rental''s page/', 2) || 'true/1');
+select test.eq('REQ-1549: customer service and the site''s assistant cannot lift it, an Admin can, and then it goes', :'rq49_cs' || '/' || :'rq49_via' || '/' || :'rq49_admin' || '/' || :'rq49_after', 'An Admi/An Admi/ok/ok/0');
 update agent_roles r set enabled = x.enabled, user_id = x.user_id from rq14_roles x where x.role = r.role;
 
 -- leave nothing for the files that run after this one: its insurers would claim every @example.test sender, and its calls

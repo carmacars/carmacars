@@ -183,6 +183,7 @@ export const ADMIN_TOOLS: Tool[] = [
     { ...booking, reason: str('renter_request, carmacars or another cancellation reason'), note: str('A note'), channel: str('email, phone, text') }, true),
   write('record_handover', 'Record a pickup or a return', 'Record a pickup or a return that happened (the Returned button and Record now): kind pickup or return, the time (not in the future), km and fuel if known. A pickup with the deposit not taken yet: deposit_pending true and deposit_pending_reason (the car goes with the deposit owed; the renter is asked for it each morning, an Admin To do after 48 hours).', ['booking', 'kind'],
     { ...booking, kind: { type: 'string', enum: ['pickup', 'return'] }, at: { type: 'string', format: 'date-time' }, odometer_km: { type: 'integer', minimum: 0 }, fuel_pct: { type: 'integer', minimum: 0, maximum: 100 }, reason: str('A note'),
+      return_confirmed: { type: 'boolean', description: 'A return only: true when a person said the car is here and the time is right (a return a day or more before or after the booked end is refused without it)' },
       odometer_confirmed: { type: 'boolean', description: 'A return only: true when a very high odometer was checked on the dash (else it is refused)' },
       deposit_pending: { type: 'boolean', description: 'A pickup only: true records it with the deposit still owed (needs deposit_pending_reason, else the reason)' },
       deposit_pending_reason: str('Why the car goes before the deposit is taken (5 characters or more)'),
@@ -698,6 +699,7 @@ export const INSURANCE_TOOLS: Tool[] = [
       ...insAuthVehicle, ...insClaimExtra, vehicle_id: id('The car of the fleet the renter drives (list_cars): the rental moves to it, its owner is paid (REQ-1206)'),
       driven_from: str('With vehicle_id: the day the renter got that car (yyyy-mm-dd, counted from the pickup\'s time of day; or a date and time), after the pickup and not in the future. Empty: the car since pickup; after a change recorded on a day, the car before it takes that change back (REQ-1279)'), driven_reason: str('Why the car changed (kept with the change)'),
       adjuster_id: id('A saved adjuster of the insurer: fills the name, email and phone'),
+      hold: str('Why nothing may go to the insurer now (5 to 300 characters): every invoice, estimate, fax and adjuster email of this rental is refused until an Admin lifts it on the rental\'s page; this tool cannot lift it (REQ-1549)'),
       car_told: str('Only when the insurer was really told which car was driven: the cars driven exactly as car_check.driven in get_insurer_rental has them, joined with ", ". It lets the invoice go out while the insurer\'s paperwork names another car. An instruction to bill another car is not this (REQ-1545)'),
       car_told_how: str('With car_told: the email or call in which the insurer was told, and who was told'), car_told_on: { type: 'string', format: 'date', description: 'With car_told: the day they were told (default today)' } }),
   write('insurer_rental_extend', 'Extend an insurance replacement', 'Move the return of a rental an insurer pays for when the insurer authorizes it: applied at once (refused when the car is not free and the rental is on the calendar). Nothing is charged to the renter; the invoice\'s next version takes the new figures. Each extension adds a line to the authorization history (REQ-975), with what the insurer authorized with it.',
@@ -821,7 +823,8 @@ TOOLS.push(...MONEY_5350_TOOLS);
 export const OVERRIDE_HANDOVER_TOOLS: Tool[] = [
   write('override_handover', 'Record a pickup or a return with an override', 'Record a pickup or a return that happened past the checks that refuse it (the booking page\'s Override and record): the car\'s owner has not signed its agreement or Schedule A, the rental agreement or the check-in report is not signed, the deposit is not taken, the coverage is not confirmed, and so on. The preview lists every check passed. kind pickup (the car is still out) or return; for a trip already over use record_past_trip. Logged in the booking history and the audit log with the reason; the Admins get an alert. Admins only.',
     ['booking', 'kind', 'reason'], { ...booking, kind: { type: 'string', enum: ['pickup', 'return'] }, at: when('When it happened (not in the future)'),
-      odometer_km: { type: 'integer', minimum: 0 }, fuel_pct: { type: 'integer', minimum: 0, maximum: 100 }, reason: str('Why it is recorded past its checks (5 characters or more)') })
+      odometer_km: { type: 'integer', minimum: 0 }, fuel_pct: { type: 'integer', minimum: 0, maximum: 100 }, reason: str('Why it is recorded past its checks (5 characters or more)'),
+      return_confirmed: { type: 'boolean', description: 'A return only: true when a person said the car is here and the time is right' } })
 ];
 TOOLS.push(...OVERRIDE_HANDOVER_TOOLS);
 

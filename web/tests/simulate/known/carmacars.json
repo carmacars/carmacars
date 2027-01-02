@@ -18,6 +18,8 @@
  "/staff/old-photos | a double press sends it twice | Search (filled in) | ": "counts which filters are used; nothing is sent or saved for anyone",
  "* | server answers with an error | * | # GET /api/staff/phone": "the phone asks for the insurer desk; a role that may not see it gets no tab",
  "/admin/bookings* | buttons touch | a.btn.btn--quiet | ": "the icon row at the top of the menu; each icon has its own 34 by 44 px",
- "/admin/partners/x?cars | odd words | span.small.muted | ": "stand-in photos is our own word for the studio pictures",
- "/admin/settings/* | odd words | *": "a hint for the Admin that names a token in double brackets"
+ "/admin/settings/* | odd words | *": "a hint for the Admin that names a token in double brackets",
+ "/account/bookings/* | script error | Menu > Guide > Rewards* | Minified React error #419*": "React notes a part that is drawn only in the browser when the page is left at once; the next page opens as it should",
+ "/admin/progress* | odd words | *": "the owner reads the reason of a requirement there, which may name a file of the site",
+ "/owner/* | after a press: words wider than button | Earnings by month and forecast* | *": "the amount stands above its bar on purpose, outside the narrow bar"
 }

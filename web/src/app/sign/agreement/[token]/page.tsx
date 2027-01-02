@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import '@/styles/portal.css';
 import '@/styles/ui-kit.css';
 import { notFound } from 'next/navigation';
@@ -40,7 +41,7 @@ export default async function VersionSignPage({ params, searchParams }: { params
         <h1 className="d2">Version {l.version.version_no} of your rental agreement</h1>
         <p className="muted">{l.name.split(' ')[0]}, the booking changed in a way you sign again. Read what changed, then sign. Until every signature is in, the earlier version applies.</p></header>
       {!open ? <p className="alert alert--ok" role="status" data-testid="version-closed"><span className="alert__title">{l.status === 'signed' ? 'Signed' : 'Nothing to sign'}</span>
-          <span>{l.status === 'signed' ? `You signed this version on ${when(l.signed_at)}. Your copy is in your booking's documents.` : 'This version is no longer waiting for a signature: a newer one replaced it, or it was signed.'}</span></p> : <>
+          <span>{l.status === 'signed' ? `You signed this version on ${stop(when(l.signed_at))} Your copy is in your booking's documents.` : 'This version is no longer waiting for a signature: a newer one replaced it, or it was signed.'}</span></p> : <>
         <section className="pt-card stack" aria-labelledby="vs-changes">
           <h2 className="d4" id="vs-changes">What changed</h2>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="What changed">

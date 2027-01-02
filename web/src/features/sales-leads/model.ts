@@ -1,6 +1,7 @@
 // The Sales lead list (migration 0950): what the database gives (sales_leads, sales_lead, sales_dashboard) and what a
 // screen makes of it. Pure, so the unit tests cover it; the screens are LeadList.tsx, LeadPage.tsx and SalesDashboard.tsx.
 
+import { stop } from '../../lib/clock.ts';
 import type { SortKey } from '../../lib/sort.ts';
 
 export type LeadType = 'renter' | 'owner' | 'partner';
@@ -126,7 +127,7 @@ export function claimWords(c: LeadClaim | null, now: number = Date.now()): { tex
  *  "Being handled by Sam (Customer service) until 10:10 am"; the holder reads that the lead is theirs. */
 export function holdWords(h: LeadHold | null | undefined, now: number = Date.now()): { text: string | null; mine: boolean; locked: boolean } {
   if (!h || new Date(h.until).getTime() <= now) return { text: null, mine: false, locked: false };
-  if (h.mine) return { text: `You are handling this lead until ${time(h.until)}. Each call you handle adds time.`, mine: true, locked: false };
+  if (h.mine) return { text: `You are handling this lead until ${stop(time(h.until))} Each call you handle adds time.`, mine: true, locked: false };
   return { text: `Being handled by ${h.first_name} (${h.role_label}) until ${time(h.until)}`, mine: false, locked: h.locked };
 }
 

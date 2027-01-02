@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { dayClockTo } from '@/lib/clock';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
@@ -30,7 +31,7 @@ export async function ReturnClaimCard({ booking, base, userId, aal }: { booking:
   return (
     <Card title="The renter says the car is back" testId="return-claim" tone="warn">
       <div className="stack">
-        <p>Reported {at(c.claimed_at)}. The overdue notices are paused until you decide. Renter-provided: returned <b>{at(c.returned_at)}</b>, odometer <b>{c.odometer_km !== null ? `${c.odometer_km.toLocaleString('en-CA')} km` : 'not given'}</b>
+        <p>Reported {stop(at(c.claimed_at))} The overdue notices are paused until you decide. Renter-provided: returned <b>{at(c.returned_at)}</b>, odometer <b>{c.odometer_km !== null ? `${c.odometer_km.toLocaleString('en-CA')} km` : 'not given'}</b>
           {c.odometer_out_km !== null ? ` (out at ${c.odometer_out_km.toLocaleString('en-CA')} km)` : ''}, fuel <b>{fuelLabel(c.fuel_pct)}</b>, {c.photos.length} photo{c.photos.length === 1 ? '' : 's'}.</p>
         {c.note && <p className="small">Renter&apos;s note: {c.note}</p>}
         {photos.length > 0 && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }} data-testid="return-claim-photos">
