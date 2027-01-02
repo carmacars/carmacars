@@ -36,7 +36,8 @@ export async function notify(o: { kind: SoundKind; sound: boolean; id: string; a
     window.addEventListener('focus', back);
     document.addEventListener('visibilitychange', back);
   }
-  void desktopNotice(title, `cc-${o.id}`, row !== null);
+  // an alert mark is what the push carries, whether or not its words could be read just now (else: two pop-ups)
+  void desktopNotice(title, `cc-${o.id}`, o.alertAt !== null);
   // a tab not clicked yet cannot play: it leaves the sound to a tab that can
   if (!c.sound) return;
   try {
