@@ -61,7 +61,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/insurer-invoices admin/insurers admin/investors admin/investors/deck admin/investors/documents admin/invoices admin/kpis admin/lead-generators
     admin/live admin/live-map admin/live/history admin/live/signals admin/logs admin/maintenance admin/marketing admin/marketing/ads
     admin/marketing/calendar admin/marketing/cars-to-buy admin/marketing/channels admin/marketing/costs admin/marketing/emails admin/marketing/events
-    admin/marketing/growth admin/marketing/listings admin/marketing/marketplace admin/marketing/owner-pipeline admin/marketing/presence
+    admin/marketing/growth admin/marketing/listings admin/marketing/marketplace admin/marketing/outreach admin/marketing/owner-pipeline admin/marketing/presence
     admin/marketing/promos admin/marketing/recruit admin/marketing/report admin/marketing/seo admin/marketing/social admin/meetings admin/money
     admin/money/commissions admin/money/earnings admin/money/field-pay admin/money/kickbacks admin/money/model admin/overview admin/owner-forms
     admin/owner-money admin/owners admin/owners/rewards admin/ownership-documents admin/partners admin/payments admin/payouts admin/portals admin/progress
