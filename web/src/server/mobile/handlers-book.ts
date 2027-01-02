@@ -171,7 +171,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
         { slug: string; name: string; label: string; from_cents: number } | null;
       if (m) {
         const price = `from $${(m.from_cents / 100).toLocaleString('en-CA', { minimumFractionDigits: m.from_cents % 100 ? 2 : 0, maximumFractionDigits: 2 })} a day`;
-        match = { slug: m.slug, name: m.name, title: `Good news: we have a ${m.name} free for your dates`,
+        match = { slug: m.slug, name: m.name, title: `Good news: we have a ${m.name} available for your dates`,
           body: `The ${car.make} ${car.model} is an example car. The ${m.label.replace(/, from \$[\d,.]+ a day$/, '')} is a real car, ${price}. Switch to it and the price beside the form is the real one.` };
       }
     }

@@ -24,7 +24,7 @@ type Conv = ChatConv & { number: string };
 type Poll = { ok: boolean; error?: string; number: string; status: Conv['status']; offline: boolean; staff_typing: boolean; has_contact: boolean; agent: string | null; messages: Msg[] };
 
 /** What people ask first: one tap asks it. */
-const ASKS: Array<[IconName, string]> = [['car', 'Which cars are free this weekend?'], ['file', 'What do I need to rent a car?'], ['money', 'What does a rental cost with everything in?'], ['map', 'Do you deliver to the airport?']];
+const ASKS: Array<[IconName, string]> = [['car', 'Which cars are available this weekend?'], ['file', 'What do I need to rent a car?'], ['money', 'What does a rental cost with everything in?'], ['map', 'Do you deliver to the airport?']];
 const at = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
 
 export default function ChatScreen() {
@@ -138,7 +138,7 @@ export default function ChatScreen() {
             <View key={m.id}>
               <BubbleBox mine={mine} first={first} last={last}><Text selectable style={said(mine)}>{withoutCarLines(m.body, m.ui)}</Text></BubbleBox>
               {last ? <Under mine={mine}>{`${mine ? '' : `${m.sender === 'ai' ? 'CarmaCars assistant' : m.name ?? 'CarmaCars'} · `}${m.pending ? 'Sending' : at(m.at)}`}</Under> : null}
-              {m.ui?.cars ? <ChatCars cars={m.ui.cars} tastes={tastes} onSay={(w) => void send(w)} busy={busy || conv?.status === 'closed'} /> : null}
+              {m.ui?.cars ? <ChatCars cars={m.ui.cars} tastes={tastes} onSay={(w) => void send(w)} disabled={busy || conv?.status === 'closed'} /> : null}
               {/* the buttons answer the last question only */}
               {m.ui?.ask && i === msgs.length - 1 && conv?.status !== 'closed' ? <ChatAsk ui={m.ui} onSay={(w) => void send(w)} busy={busy} /> : null}
             </View>);

@@ -2007,6 +2007,7 @@
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
+     "In the new app version you can pick many photos at once, and they stay when you leave the page.",
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
      "Your trips show the same photo of the car as its page on the website.",
      "The chat now shows cars with photos and prices. Tap to like one, hide one or start a booking request.",
@@ -2019,6 +2020,7 @@
      "Check in with one tap if the car's last check-out photos are accurate, or upload your own.",
      "After you send your check-in, the page tells you that we have it. You do not send it twice.",
      "Once your licence and selfie are sent, we show them as received and do not ask again.",
+     "In the new app version you can sign your rental agreement and any change to it. Details we still need are asked first.",
      "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
      "In the app you can add up to 24 photos at once at check-in and return, and they stay when you leave the page.",
      "The rental agreement is easier to read.",
@@ -2270,6 +2272,7 @@
      "Two hand-backs about one booking are one To do.",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup.",
      "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
+     "The agents no longer offer a car that is still being onboarded. To have them offer it, make the car Available.",
      "A request for a partner's car looks at our own cars first. If one fits, the Sales agent offers it and you get no To do.",
      "The To do \"Is the car free?\" now has the short message for the partner's chat, ready to copy.",
      "You get one To do when WhatsApp unlinks the server, so you know that no message goes to the partners or the team group. It closes by itself when it is linked again.",
@@ -2318,13 +2321,23 @@
    "summary": "What went live on January 2, 2027.",
    "sections": {
     "admins": [
+     "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
+     "Field jobs: a pickup or return that was not recorded on an earlier day now shows that day.",
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
+     "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
+     "Car owners who email or send the form get up to four follow-ups, as owners.",
      "Agent desk has a new tab, Knowledge: what our team tells customers. Every agent and the website answer from it, and it grows by itself each morning. Add a line, take one away, or pick the right one when two answers disagree.",
-     "Review shows who wrote to customers each day (code, the website's AI, agents, our staff) and why a person had to step in."
+     "Review shows who wrote to customers each day (code, the website's AI, agents, our staff) and why a person had to step in.",
+     "To do: each part shows its first five lines; press Show more for the rest."
+    ],
+    "staff": [
+     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
+     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
     ],
     "renters": [
+     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend.",
      "A question you write on your booking page now gets an answer right away when the booking shows it."
     ]
    }

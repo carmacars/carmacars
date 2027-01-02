@@ -389,7 +389,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
             <Sec t="Car and dates" />
             <CarPick label="Car" value={String(v.vehicle_id)} disabled={!editable} onChange={set('vehicle_id')} testID="review-car"
               options={[...(!opts.some((o) => o.id === b.vehicle_id) ? [[b.vehicle_id, `${b.vehicle?.name ?? ''} ${b.vehicle?.plate ?? ''}`] as [string, string]] : []),
-                ...opts.map((o) => [o.id, `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}`] as [string, string])]} />
+                ...opts.map((o) => [o.id, `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not available)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}`] as [string, string])]} />
             <DT k="pickup_at" l="Pickup" />
             <DT k="return_at" l="Return" />
             <Place leg="pickup" />
@@ -499,7 +499,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
 
           {editable ? <View testID="review-revise" ref={sendPart} collapsable={false}>
             {diffs.length > 0 ? <Diffs diffs={diffs} /> : null}
-            {sendable && !out && fresh ? <Small testID="review-check" style={{ marginBottom: space.sm }}>The renter gets: {shown.vehicle?.name ?? 'the car'}, {when(shown.pickup_at)} to {when(shown.return_at)}, {cents$(total)} due at booking. {(preview?.available ?? true) ? 'The car is free.' : <Text style={{ color: color.red, fontFamily: font.semi }}>The car is not free for these dates.</Text>}</Small> : null}
+            {sendable && !out && fresh ? <Small testID="review-check" style={{ marginBottom: space.sm }}>The renter gets: {shown.vehicle?.name ?? 'the car'}, {when(shown.pickup_at)} to {when(shown.return_at)}, {cents$(total)} due at booking. {(preview?.available ?? true) ? 'The car is available.' : <Text style={{ color: color.red, fontFamily: font.semi }}>The car is not available for these dates.</Text>}</Small> : null}
             {!fresh ? <Small testID="review-updating" style={{ marginBottom: space.sm }}>Updating the price for what you changed…</Small> : null}
             {sendable && passed ? <Notice tone="bad">{PICKUP_PASSED}</Notice> : null}
             {problem ? <Appear><Notice tone="bad">{problem}</Notice></Appear> : null}
@@ -529,7 +529,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
           {shown.bill_to !== 'renter' && shown.insurer_share_cents ? <Pair k="Insurer pays" v={cents$(shown.insurer_share_cents)} /> : null}
           <Pair k="Due at booking" v={`${cents$(total)}${!fresh ? ' updating' : ''}`} strong />
           {difference ? <Notice tone="warn">{`${difference} Check the amounts before you save.`}</Notice> : null}
-          <Small testID="review-free">{(preview?.available ?? true) ? 'The car is free for these dates.' : `The car is not free for these dates${preview?.blocker ? `: blocked by ${preview.blocker}` : ''}.`}</Small>
+          <Small testID="review-free">{(preview?.available ?? true) ? 'The car is available for these dates.' : `The car is not available for these dates${preview?.blocker ? `: blocked by ${preview.blocker}` : ''}.`}</Small>
         </Card>
         <Card testID="renter-preview" style={{ backgroundColor: color.field }}>
           <Text style={[type.eyebrow, { color: color.muted }]}>The offer as the renter sees it</Text>

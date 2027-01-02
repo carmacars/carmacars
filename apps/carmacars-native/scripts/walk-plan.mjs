@@ -6,10 +6,11 @@
 //   DATABASE_URL=... node scripts/walk-plan.mjs --up http://localhost:3000 --web build/web --port 4610 --dir build/answers
 //   --who renter,admin   --max 200 screens each   --minutes 40   --per 0: only open the screens   --shots <folder>: a picture of every screen
 import { createRequire } from 'node:module';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { record } from './answers.mjs';
 // the Admin menu: its rows open a page without an address on them, so the plan takes the pages from the same list
 import { ADMIN_HUBS, ADMIN_SECTIONS, hubsFor, sectionItems, STAFF_HUBS } from '../../../web/src/features/admin/hubs.ts';
+import { targetFor } from '../src/logic/links.ts';
 import { CLOSE, controls, NEVER, state, wrong } from './walk-page.mjs';
 import { account, ownScreens, pattern, PEOPLE, PW, sql } from './local-people.mjs';
 
@@ -18,6 +19,8 @@ const dir = arg('dir', 'build/answers'); const port = Number(arg('port', '4610')
 const until = Date.now() + Number(arg('minutes', '40')) * 60000;
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); if (shots) mkdirSync(shots, { recursive: true });
 const server = await record({ dir, up: arg('up', 'http://localhost:3000'), port, web: arg('web', 'build/web') });
+// a visitor's More: its rows have no address on them either, so its pages come from the screen's own list (REQ-1395: they were not in the first film)
+const MORE = [...readFileSync(new URL('../app/(tabs)/more.tsx', import.meta.url), 'utf8').split('const TILES')[0].matchAll(/path: '(\/[a-z-]+)'/g)].map((m) => targetFor(m[1])).filter((t) => t?.kind === 'screen').map((t) => t.href);
 const PER = Number(arg('per', '8')); // presses on one screen; a button that stands on every screen is pressed twice in all
 const problems = [];
 
@@ -48,7 +51,7 @@ async function walk(browser, who) {
   const hubs = who === 'admin' ? ADMIN_HUBS : ['cs', 'sales', 'finance', 'fleet'].includes(who) ? hubsFor(STAFF_HUBS, [who]) : [];
   const menu = [...(who === 'admin' ? ADMIN_SECTIONS.flatMap((x) => sectionItems(x, hubs)).map((x) => x.href) : []), ...hubs.flatMap((h) => [...h.tabs, ...(h.actions ?? [])].map((t) => t.href))].map((h) => `/s?path=${encodeURIComponent(h)}`);
   const own = (await ownScreens(who)).map((p) => p.replace(/^app:/, '')).filter((p) => who === 'renter' || who === 'public' || !p.startsWith('/account')); const last = (p) => /^\/(settings|account)/.test(p);
-  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more']), ...(await tabs()), ...menu, ...own.filter((p) => !last(p))];
+  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved', ...MORE, '/investors', '/my-request', '/trackers', '/sign-in', '/auth/create-account'] : ['/more']), ...(await tabs()), ...menu, ...own.filter((p) => !last(p))];
   const after = [...own.filter(last), '/chat']; // the portal's work first, its settings at the end
   // the same page with another id or filter is one kind of page; the portal's own pages, not the public site again
   const mine = (h) => (who === 'public' ? !/^\/(s\?path=%2F(admin|staff|owner|investor|account)|owner|investor|account|trip|field|sales|settings)/.test(h) : !/^\/(info|p|deal|car|book)\//.test(h)) && !/sign-?in|sign-?out|logout|auth\//.test(h);
@@ -57,11 +60,11 @@ async function walk(browser, who) {
   const kind = (h) => (pattern(decodeURIComponent(inner(h))).replace(/\/S-\d+/, '/:n').replace(/\?.*/, '') + (/[?&](?:tab|view)=[^&]*/.exec(inner(h))?.[0].slice(1) ?? '')).replace(/^\/(car|info|deal|p)\/.*/, (m, k) => (k === 'info' ? m : `/${k}/:x`));
   const add = (h) => { if (h && h.startsWith('/') && mine(h)) (last(h) || h === '/chat' ? after : queue).push(h); };
   while ((queue.length || (queue.push(...after.splice(0)), queue.length)) && screens.length < MAX && Date.now() < until) {
-    const path = queue.shift(); if (seen.has(kind(path))) continue; seen.add(kind(path));
+    const path = queue.shift(); if (seen.has(kind(path)) && !(who === 'public' && MORE.includes(path))) continue; seen.add(kind(path));
     errors = []; refused = [];
     const bad = (what, label) => { problems.push({ who, path, ...(label ? { label } : {}), what }); };
     try {
-      await go(path); const was = await state(page); if (kind(was.url) !== kind(path)) { if (seen.has(kind(was.url))) continue; seen.add(kind(was.url)); }
+      await go(path); const was = await state(page); if (kind(was.url) !== kind(path)) { if (seen.has(kind(was.url)) && !MORE.includes(path)) continue; seen.add(kind(was.url)); }
       // how many screens of text the page is long
       const pages = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('div')].filter((d) => d.checkVisibility() && ['auto', 'scroll'].includes(getComputedStyle(d).overflowY) && d.clientHeight > innerHeight / 2).map((d) => Math.ceil((d.scrollHeight - d.clientHeight - 40) / (innerHeight * 0.5)))));
       const s = { path, presses: [], pages }; screens.push(s);

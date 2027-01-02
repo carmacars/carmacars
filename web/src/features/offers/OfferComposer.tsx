@@ -469,12 +469,12 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           </div>
         </>, { testId: 'oc-step-renter', guide: 'offer-renter' })}
 
-        {step(n, 'Which car', 'Type any part: make, model, year, plate, type or car code. Each car says whether it is free for these dates; a car that is not free can still be picked, with a warning.', <>
+        {step(n, 'Which car', 'Type any part: make, model, year, plate, type or car code. Each car says whether it is available for these dates; a car that is not available can still be picked, with a warning.', <>
           <div className="adm-fields">
             <div className="field adm-field adm-field--wide">
               <CarPicker id="oc-vehicle_id" testId="oc-vehicle_id" value={f.vehicle_id} onChange={set('vehicle_id')} invalid={tried && !!needOf('vehicle_id')} placeholder={`Choose the car (${cars.length})`}
-                cars={cars.map((c) => ({ id: c.id, label: `${c.outside_fleet ? 'NOT INSURED · ' : ''}${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} />
-              {car && <p className="hint" data-testid="oc-car-free">{car.free === false ? <b className="adm-late">Not free for these dates: another rental, a block or the cleaning time is in the way.</b> : car.free ? 'Free for these dates.' : ''}</p>}
+                cars={cars.map((c) => ({ id: c.id, label: `${c.outside_fleet ? 'NOT INSURED · ' : ''}${c.free === false ? 'Not available · ' : c.free ? 'Available · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} />
+              {car && <p className="hint" data-testid="oc-car-free">{car.free === false ? <b className="adm-late">Not available for these dates: another rental, a block or the cleaning time is in the way.</b> : car.free ? 'Available for these dates.' : ''}</p>}
               {needMsg('vehicle_id')}</div>
           </div>
           {car?.outside_fleet && <NotInsured />}
@@ -500,7 +500,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
                     <option value="">Every type</option>
                     {bodyTypes.length > 0 && <optgroup label="Body">{bodyTypes.map((x) => <option key={`b-${x}`} value={x}>{x}</option>)}</optgroup>}
                     {classes.length > 0 && <optgroup label="Class">{classes.map((x) => <option key={`c-${x}`} value={x}>{x[0]!.toUpperCase() + x.slice(1)}</option>)}</optgroup>}</select></div>
-                <div className="field adm-field oc-check"><label className="check" htmlFor="oc-free-only"><input id="oc-free-only" type="checkbox" role="switch" className="switch" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} data-testid="oc-free-only" /> <span>Only cars free for these dates</span></label></div>
+                <div className="field adm-field oc-check"><label className="check" htmlFor="oc-free-only"><input id="oc-free-only" type="checkbox" role="switch" className="switch" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} data-testid="oc-free-only" /> <span>Only cars available for these dates</span></label></div>
               </div>
             </div></details>
           {periods}
@@ -652,7 +652,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <div><dt>HST</dt><dd>{fmt(hstShown)}</dd></div>
             <div><dt><span className="oc-dt">Deposit<Info text={lineHelp('deposit')} label="About the deposit" /></span></dt><dd data-testid="oc-sum-deposit">{f.deposit_pay === 'none' ? 'No deposit' : `${fmt(b.deposit_cents)} (${DEPOSIT_PAY.find(([v]) => v === f.deposit_pay)?.[1].toLowerCase()})`}</dd></div>
           </dl>) : <p className="small muted" data-testid="oc-price-wait">{need.length ? `To work out the price: ${missingList.filter((m) => m.field !== 'choice').map((m) => m.short).join(', ') || need.join(', ')}.` : 'Working out the price…'}</p>}
-          {b && <p className="small" data-testid="oc-free">{priced?.available ? 'The car is free for these dates.' : <b className="adm-late">The car is not free for these dates{priced?.blocker ? `: blocked by ${priced.blocker}` : ''}.</b>}</p>}
+          {b && <p className="small" data-testid="oc-free">{priced?.available ? 'The car is available for these dates.' : <b className="adm-late">The car is not available for these dates{priced?.blocker ? `: blocked by ${priced.blocker}` : ''}.</b>}</p>}
           {b?.price_flags?.length ? <p className="small"><b>Flagged for an Admin:</b> {b.price_flags.map((x) => (x === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</p> : null}
         </div>
         {problem && <p className="alert alert--error" role="alert" data-testid="oc-problem"><span>{problem}</span></p>}

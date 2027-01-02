@@ -6,7 +6,7 @@ import { color, space, type } from '@/theme';
 import { Button, Card, Check, Field, H2, Line } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
-import { PREP_ITEMS, clockText } from './web';
+import { PREP_ITEMS, clockText, jobText } from './web';
 import { Small, Disclose, Select, Say, todayToronto, usd } from './parts';
 import { PhoneWork } from '../phone/work';
 import { CarPick } from '../common/car-pick';
@@ -24,7 +24,7 @@ export const WorkListsPanel: ClientComp<{ w: WorkLists }> = ({ p, ctx }) => (
   <PhoneWork kids={null} ctx={ctx} p={{ title: 'Field work today', testId: 'field-work-lists', count: p.w.people.length, empty: { icon: 'users', title: 'Nobody holds a shift or has work today' }, rows: p.w.people.map((x) => ({
     id: x.id, title: x.name, name: x.name, sub: x.shift ? `${clockText(x.shift.starts_at)} to ${clockText(x.shift.ends_at)}` : 'No shift', right: `${x.done} of ${x.must}`, rightSub: 'done',
     pills: x.clocked_in ? [{ label: 'Clocked in', tone: 'ok' as const }] : [],
-    quote: [...x.left_open.map((o) => `Left open at clock out: ${o.label} (${o.reason})`), ...[...x.cards].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '')).map((c) => [c.done ? 'Done:' : null, c.at ? clockText(c.at) : null, WORDS[c.leg ?? c.type] ?? c.type, c.vehicle, c.booking].filter(Boolean).join(' '))].join('\n') || null })) }} />
+    quote: [...x.left_open.map((o) => `Left open at clock out: ${o.label} (${o.reason})`), ...[...x.cards].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '')).map((c) => [c.done ? 'Done:' : null, c.at ? jobText(c.at, p.w.day) : null, WORDS[c.leg ?? c.type] ?? c.type, c.vehicle, c.booking].filter(Boolean).join(' '))].join('\n') || null })) }} />
 );
 
 export const PrepPanel: ClientComp<{ p: PrepList; vehicle?: { id: string; name: string }; title?: string }> = ({ p: props, ctx }) => {

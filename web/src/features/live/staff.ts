@@ -39,7 +39,7 @@ export interface SignalConfig { hot_score: number; warm_score: number; strong_we
   discount_max_cents: number | null; discount_valid_days: number; discount_daily_cap: number; discount_cs: boolean; discount_message: string; updated_at: string }
 export interface SignalSettingsData { rules: SignalRule[]; config: SignalConfig; can_edit: boolean; week: { hot: number; acted: number; discounts: number; discounts_used: number } }
 export const GROUP_WORDS: Record<string, string> = { intent: 'Intent', urgency: 'Urgency', value: 'Value', hesitation: 'Hesitation', context: 'Context' };
-export const ACTION_WORDS: Record<SignalAction, string> = { chat: 'Invite to chat', discount: 'Offer a discount code', assign: 'Assign to Sales', similar: 'Suggest a similar free car', none: 'No action' };
+export const ACTION_WORDS: Record<SignalAction, string> = { chat: 'Invite to chat', discount: 'Offer a discount code', assign: 'Assign to Sales', similar: 'Suggest a similar available car', none: 'No action' };
 export const STRENGTH_WORDS = ['', 'weak', 'medium', 'strong'];
 export interface ChatRow {
   id: string; number: string; status: 'ai' | 'waiting' | 'human' | 'closed'; who: string; email: string | null; phone: string | null; renter_id: string | null; session_id: string | null;

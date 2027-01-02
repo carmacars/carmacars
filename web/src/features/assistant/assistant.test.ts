@@ -394,11 +394,11 @@ describe('offers and rentals through the assistant (0133)', () => {
     const m = stub({ action: 'tool', tool: 'availability', args: { pickup_date: '2026-11-02', return_date: '2026-11-04' } });
     const { d, calls } = staffDeps(m, { offer_form: { cars: [{ id: 'v1', name: '2023 Toyota Corolla LE', plate: 'CBXT123', free: true, daily_rate_cents: 9000 }, { id: 'v2', name: '2022 Toyota Corolla SE', plate: 'CDEF456', free: false }] } });
     const r = await ask(d, { text: 'free?' });
-    assert.deepEqual(r.out[0], { type: 'results', title: 'Free from Nov 2 to Nov 4', empty: 'No car is free on those dates.', rows: [{ title: '2023 Toyota Corolla LE (CBXT123)', sub: '$90.00 a day', href: '/admin/vehicles/v1' }] });
+    assert.deepEqual(r.out[0], { type: 'results', title: 'Available from Nov 2 to Nov 4', empty: 'No car is available on those dates.', rows: [{ title: '2023 Toyota Corolla LE (CBXT123)', sub: '$90.00 a day', href: '/admin/vehicles/v1' }] });
     assert.equal(calls[0]!.what, 'offer_form');
     const f = staffDeps(stub({ action: 'tool', tool: 'availability', args: { pickup_date: '2026-11-02', return_date: '2026-11-04', car: 'Corolla' } }), { offer_form: new Error('ERROR:  An Admin, customer service or sales sends an offer') }, { portal: 'field' });
     const r2 = await ask(f.d, { text: 'free?' });
-    assert.match((r2.out[0] as { text: string }).text, /^Yes: the 2023 Toyota Corolla is free/);
+    assert.match((r2.out[0] as { text: string }).text, /^Yes: the 2023 Toyota Corolla is available/);
   });
 });
 

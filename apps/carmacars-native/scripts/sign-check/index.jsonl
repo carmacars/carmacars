@@ -1,0 +1,2 @@
+{"exact": " GET /api/m/v1/auth/status", "loose": " GET /api/m/v1/auth/status ", "status": 200, "type": "application/json", "file": "ba2dca2c4aca011c6048c0b1"}
+{"exact": " GET /api/m/v1/config", "loose": " GET /api/m/v1/config ", "status": 200, "type": "application/json", "file": "1a6726db12ebfe8c805b1519"}

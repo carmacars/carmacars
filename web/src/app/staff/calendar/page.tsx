@@ -13,7 +13,7 @@ import { PhoneOrder, PhoneSlot } from '@/features/phone/Work';
 import { carPics } from '@/server/car-pics';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Calendar', path: '/staff/calendar', noindex: true, description: 'Which cars are free, and every vehicle by day.' });
+export const metadata = pageMeta({ title: 'Calendar', path: '/staff/calendar', noindex: true, description: 'Which cars are available, and every vehicle by day.' });
 
 // The master calendar for an assistant: read for every function; Fleet creates blocks (the database decides
 // what each may change; customer service and Sales see first names only).
