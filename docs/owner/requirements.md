@@ -18101,3 +18101,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req805_person_reads.sql (REQ-1567)
 - Done when: live, the list holds the newest 300.
 - Live check: sql select pg_get_functiondef('public.server_msg(uuid,text,jsonb)'::regprocedure) like '%order by r.pinned desc, r.last_at desc nulls last limit 300%'
+
+### REQ-1568 Faults the site or a thread fixes stop ringing Admins (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 11:58 am Toronto (the owner)
+- Owner: "I'm still getting a ton of alerts that are, revolving errors that you can definitely be fixing."
+- Rule: self-healing alerts an Admin only for money, an outage or a spike of page errors. A machine's text and "Respect" raise no "waiting for an answer". The two To dos about the agents' own faults are in the tech queue.
+- Proof: supabase/migrations/8057_req1568_site_faults_stop_ringing.sql
+- Test: supabase/tests/99_req1568_site_faults_quiet.sql, supabase/tests/99_r50_heal.sql
+- Done when: live, a day of Admin alerts holds no "Needs you" for a Google or Bing page fault and none for a machine's text.
+- Live check: sql select pg_get_functiondef('app.heal_escalate_pre5102(uuid,text,timestamptz)'::regprocedure) like '%8057%'
