@@ -52,7 +52,7 @@ export async function readPublicPage(start: string): Promise<{ url: string; html
 
 /** One tick: the pages that wait for a check, then what may be sent now (the database decides: switch, hours, daily number). */
 export async function runOutreach(): Promise<{ checked: number; sent: number }> {
-  const due = ((await rpc('server_outreach_due', {}, SR)) as unknown as Array<{ id: string; url: string; email: string; organization: string }> | null) ?? [];
+  const due = ((await rpc('server_outreach_due', {}, SR)) as unknown as Array<{ id: string; url: string; email: string; organization: string; person: string | null }> | null) ?? [];
   for (const c of due) {
     try {
       const page = await readPublicPage(c.url).catch(() => null);

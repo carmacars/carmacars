@@ -159,7 +159,7 @@ test('ses mime: a calendar invite is also a part of the body (so Gmail and Outlo
 // an outreach letter goes only to an address a business published, on a page that does not refuse such email
 const outreachWant = { email: 'news@sample-weekly.test', organization: 'The Sample Weekly Inc.' };
 test('REQ-1562: the address counts only where a visitor sees it', () => {
-  assert.deepEqual(readContactPage('<title>Sample Weekly</title><p>Tips: <a href="mailto:News@sample-weekly.test?subject=Hi">write to us</a></p>', outreachWant), { shown: true, named: true, refuses: null });
+  assert.deepEqual(readContactPage('<title>Sample Weekly</title><p>Tips: <a href="mailto:News@sample-weekly.test?subject=Hi">write to us</a></p>', outreachWant), { shown: true, named: true, person: false, refuses: null });
   assert.equal(readContactPage('<p>news&#64;sample-weekly.test</p>', outreachWant).shown, true);
   assert.equal(readContactPage('<p>news@<b>sample-weekly.test</b></p>', outreachWant).shown, true);
   assert.equal(readContactPage('<!-- news@sample-weekly.test --><script>var a="news@sample-weekly.test"</script><p>Call us</p>', outreachWant).shown, false);
@@ -181,6 +181,7 @@ test('REQ-1562: a page that refuses such email stops the letter', () => {
   for (const t of ['Send us your press release.', 'We accept guest posts.', 'Do not contact us about delivery before noon.'])
     assert.equal(readContactPage(`<p>${t}</p>`, outreachWant).refuses, null, t);
 });
-test('REQ-1562: only the title of the site names the business', () => {
-  assert.equal(readContactPage('<title>Members of our club</title><p>Sample Weekly: news@sample-weekly.test</p>', outreachWant).named, false);
+test('REQ-1562: the page must name the business, and the person when one is given', () => {
+  assert.equal(readContactPage('<title>Members of our club</title><p>news@sample-weekly.test</p>', outreachWant).named, false);
+  assert.deepEqual([null, 'Sam Jones', 'Kim Lee'].map((person) => readContactPage('<h1>Sample Weekly</h1><p>Sam Jones, editor: news@sample-weekly.test</p>', { ...outreachWant, person }).person), [false, true, false]);
 });

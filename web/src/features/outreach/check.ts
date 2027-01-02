@@ -35,8 +35,8 @@ function cut(s: string, open: RegExp, close: (m: string) => string): string {
 /** What is read of a page: a contact page is far smaller. */
 const MAX_HTML = 600_000;
 
-export interface PageFound { shown: boolean; named: boolean; refuses: string | null }
-export function readContactPage(html: string, want: { email: string; organization: string }): PageFound {
+export interface PageFound { shown: boolean; named: boolean; person: boolean; refuses: string | null }
+export function readContactPage(html: string, want: { email: string; organization: string; person?: string | null }): PageFound {
   const page = html.slice(0, MAX_HTML);
   // hidden parts a visitor never sees do not count as published
   const visible = cut(cut(page, /<!--/g, () => '-->'), /<(?:script|style|noscript|template)\b/gi, (m) => `</${m.slice(1)}`)
@@ -47,9 +47,11 @@ export function readContactPage(html: string, want: { email: string; organizatio
   const text = decode(visible.replace(/<\/?(?:b|i|strong|em|span|a|wbr)\b[^<>]{0,2000}>/gi, '').replace(/<[^<>]+>/g, ' . ')).replace(/[\s\u00a0]+/g, ' ');
   const mail = want.email.toLowerCase();
   const all: string[] = `${links.join(' ')} ${text}`.toLowerCase().split(/[^a-z0-9._%+'@-]+/).map((w) => w.replace(/^[.'-]+|[.'-]+$/g, ''));
-  // the site carries the business's name: its title, without "Inc." and the like
+  // the page names the business, without "Inc." and the like. Whose website it is, the database decides from the domain
   const name = words(want.organization).replace(/\b(inc|ltd|limited|corp|corporation|co|company|the)\b/g, ' ').replace(/\s+/g, ' ').trim();
   const title = [/<title[^<>]{0,200}>([^<]{1,300})/i.exec(page)?.[1], /<meta[^<>]{0,200}og:site_name["'][^<>]{0,50}content=["']([^"'<>]{1,200})/i.exec(page)?.[1]].filter(Boolean).join(' ');
+  // an address is not a name
+  const seen = ` ${words(decode(title))} ${words(text.replace(/[^\s@]{1,100}@[^\s@]{1,200}/g, ' '))} `, person = words(want.person ?? '');
   const refuses = REFUSES.map((r) => r.exec(text)?.[0]).find(Boolean) ?? null;
-  return { shown: all.includes(mail), named: name.length >= 5 && ` ${words(decode(title))} `.includes(` ${name} `), refuses: refuses ? refuses.trim().slice(0, 160) : null };
+  return { shown: all.includes(mail), named: name.length >= 3 && seen.includes(` ${name} `), person: person.length >= 2 && seen.includes(` ${person} `), refuses: refuses ? refuses.trim().slice(0, 160) : null };
 }

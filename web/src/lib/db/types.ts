@@ -8721,6 +8721,7 @@ export type Database = {
           agent_role: string;
           needs_story: boolean;
           who: string;
+          openings: string[];
           reply_steps: string;
           subject: string;
           letter: string;

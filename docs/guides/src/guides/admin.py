@@ -1662,8 +1662,8 @@ def build():
           'carmacars.ca/sitemap.xml once in Search Console.', label='Good to know')
     g.task('Letters to the press and to businesses', f'{P("Marketing", "Outreach")}.')
     g.steps([
-        f'{B("Kinds")} has four switches: newspapers and blogs, car rental companies, businesses that own cars, and body shops. Open a letter to read it as it goes out, then press {B("Switch on")} and choose how many a day.',
-        'The Growth agent finds the businesses. The website reads their own page and writes only when the page shows that address and does not refuse such email. Each gets one letter and at most one follow-up.',
+        f'{B("Kinds")} has four switches: newspapers and blogs, car rental companies, businesses that own cars, and body shops. Read a kind\'s letter under {B("Words")}, then press {B("Switch on")} and choose how many a day. All kinds together send at most 20 letters a day.',
+        'The Growth agent finds the businesses. The website reads their own page and writes only when it is the business\'s own website, shows that address and does not refuse such email. Somebody we already know, an insurer or a broker gets no letter. Each gets one letter and at most one follow-up.',
         f'{B("Who")} shows everyone on the list and what came of it. Press {B("Record")} when an article is out.',
         f'{B("Words")} has the letters and the articles. Press {B("Edit")} to change one.',
     ])

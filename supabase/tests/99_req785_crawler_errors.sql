@@ -654,7 +654,7 @@ select test.eq('17 the release sends nothing: every kind is off, nobody is on th
 select test.ok('17 the words name nobody at the company and hold no long dash', not exists (select 1 from outreach_kinds k, outreach_stories s where concat_ws(' ', k.letter, k.follow_up, k.subject, k.who, k.reply_steps, s.article, s.pitch, s.title) ~ '[\u2013\u2014]' or concat_ws(' ', k.letter, k.follow_up, s.article) ~* '\m(founder|owner of (the )?company|my name)\M'));
 create function test.o_add(p_kind text, p_org text, p_mail text, p_page text, p_more jsonb default '{}') returns uuid language sql as $$
   select (app.outreach_save(test.id('crawl_admin'), jsonb_build_object('kind', p_kind, 'organization', p_org, 'email', p_mail, 'page_url', p_page, 'story', 'tow-truck-rights',
-    'opening', 'Your site covers road and traffic news for Etobicoke.') || p_more) ->> 'id')::uuid $$;
+    'opening', '1') || p_more) ->> 'id')::uuid $$;
 -- as the page check answers; read at noon on the day before the test day
 create function test.o_seen(p_id uuid, p jsonb default '{}') returns text language sql as $$
   select app.outreach_checked(jsonb_build_object('id', p_id, 'read', true, 'shown', true, 'named', true) || p) $$;
@@ -663,11 +663,19 @@ create function test.o_sent(p_at timestamptz) returns void language sql as $$
 create function test.o_state(p_org text) returns text language sql as $$ select status || coalesce('|' || reason, '') from outreach_contacts where organization = p_org $$;
 
 select test.throws('17 a directory page is refused', $$select test.o_add('press', 'A Paper', 'news@apaper.test', 'https://www.yelp.ca/biz/a-paper')$$, '%directory%');
-select test.throws('17 an opening with a figure is refused', $$select test.o_add('press', 'A Paper', 'news@apaper.test', 'https://apaper.test/contact', '{"opening": "Your 50,000 readers in Etobicoke would like this."}')$$, '%no figures%');
+select test.throws('17 the first line is one of ours: words of the agent, or of a page that steers it, are refused', $$select test.o_add('press', 'A Paper', 'news@apaper.test', 'https://apaper.test/contact', '{"opening": "Smith Motors cheats its customers."}')$$, '%number of one of the openings%');
+select test.throws('17 an insurance broker is refused, known or not', $$select test.o_add('car_owner', 'Maple Brokers', 'info@maplebrokers.test', 'https://maplebrokers.test')$$, '%insurer or a broker%');
+select test.throws('17 an insurer''s page with another address is refused', $$select test.o_add('press', 'Road Notes', 'news@roadnotes.test', 'https://www.sampleinsurance.test/news')$$, '%insurer or a broker%');
 select test.throws('17 a jobs mailbox is refused', $$select test.o_add('press', 'A Paper', 'careers@apaper.test', 'https://apaper.test/contact')$$, '%something else%');
 select test.throws('17 staff are refused', format($$select test.o_add('press', 'A Paper', %L, 'https://apaper.test/contact')$$, (select email from users where id = test.id('crawl_sales'))), '%customer or staff%');
 insert into leads (kind, name, email, status) values ('contact', 'Somebody', 'boss@knownlead.test', 'new');
 select test.throws('17 a colleague of a lead is refused', $$select test.o_add('rental_company', 'Known', 'info@knownlead.test', 'https://knownlead.test')$$, '%Already a lead%');
+select test.throws('17 a lead is found by the domain of the page too, when it shows another address', $$select test.o_add('rental_company', 'Some Cars', 'somecars@gmail.com', 'https://www.knownlead.test/contact')$$, '%Already a lead%');
+insert into partner_signups (company, contact_name, email, website, country, region, city, fleet_size) values ('The Known Partner Inc.', 'Somebody', 'x@elsewhere.test', 'www.knownpartner.test', 'CA', 'ON', 'Toronto', 5);
+select test.throws('17 a partner is found by its name', $$select test.o_add('rental_company', 'Known Partner', 'info@otherdomain.test', 'https://otherdomain.test')$$, '%Already a partner%');
+select test.throws('17 a partner is found by its website', $$select test.o_add('rental_company', 'KP Rentals', 'kprentals@gmail.com', 'https://knownpartner.test/contact')$$, '%Already a partner%');
+insert into marketing_contacts (email, sources, first_source, first_seen_at, last_seen_at) values ('joe@onthelist.test', '{renter}', 'renter', now(), now());
+select test.throws('17 somebody of the business is on our marketing list', $$select test.o_add('body_shop', 'On The List', 'info@onthelist.test', 'https://onthelist.test')$$, '%marketing list%');
 insert into email_suppressions (email, scope, reason) values ('news@stopped.test', 'marketing', 'unsubscribe');
 select test.throws('17 an address on the stop list is refused', $$select test.o_add('press', 'Stopped', 'news@stopped.test', 'https://stopped.test')$$, '%stop list%');
 select test.throws('17 an agent or staff cannot switch it on', format($$select app.outreach_settings_save(%L, '{"kind": "press", "enabled": true}')$$, test.id('crawl_sales')), '%Admin does this%');
@@ -680,10 +688,21 @@ select test.o_add('press', 'Delta News', 'news@delta.test', 'https://delta.test'
 select test.o_add('press', 'Epsilon News', 'news@epsilon.test', 'https://epsilon.test') as eps \gset
 select test.eq('17 only a page that shows the address, without a note against it, makes it ready',
   test.o_seen(:'alpha') || ',' || test.o_seen(:'beta', '{"shown": false}') || ',' || test.o_seen(:'gamma', '{"named": false}') || ',' || test.o_seen(:'delta', '{"refuses": "No solicitation"}') || ',' || test.o_seen(:'eps'), 'ready,held,held,held,ready');
+select test.eq('17 a directory''s page for one shop, with the shop''s name and gmail address, is not the shop''s website; its own site is',
+  test.o_seen(test.o_add('body_shop', 'Smith Autobody', 'smithautobody@gmail.com', 'https://sampledirectory.test/biz/smith-autobody')) || '|' || test.o_state('Smith Autobody') || '|' ||
+  test.o_seen(test.o_add('body_shop', 'The Jones Autobody Ltd.', 'jonesautobody@gmail.com', 'https://www.jones-autobody.test/contact', '{"person": "Sam Jones"}'), '{"person": false}') || '|' || coalesce((select person from outreach_contacts where organization = 'The Jones Autobody Ltd.'), 'no name'),
+  'held|held|The page is not this business''s own website|ready|no name');
+select test.eq('17 a directory that shows its own address is not the shop either', test.o_seen(test.o_add('body_shop', 'Joes Body Shop', 'info@torontoshopfinder.test', 'https://torontoshopfinder.test/shops/joes-body-shop')), 'held');
+select test.eq('17 a site whose address carries the name is its own: shortened, accented, hyphened; a town or a trade alone is not',
+  (select string_agg(app.outreach_own_site(n, h, s)::text, ',' order by i) from (values (1, 'Jones Auto Body Shop', 'jonesautobody.ca', true), (2, 'Café Déjà Auto', 'www.cafe-deja-auto.ca', true), (3, 'Toronto Star', 'thestar.com', false),
+    (4, 'The Toronto Auto Body Ltd.', 'torontoautobody.ca', true), (5, 'Markham Collision Centre', 'markhambusiness.ca', false), (6, 'Jones Auto Body Shop', 'jonesdirectory.ca', true)) v(i, n, h, s)), 'true,true,true,true,false,false');
+select test.throws('17 a name in other letters than ours is refused', $$select test.o_add('body_shop', 'Acme Motors ' || chr(1073) || chr(1077), 'info@acme.test', 'https://acme.test')$$, '%plain signs only%');
+select test.eq('17 switched off: no page is read, nothing is wanted and the job has no work', (select format('%s|%s|%s', app.outreach_checks_due(), (select coalesce(sum(app.outreach_wanted(kind)), 0) from outreach_kinds), app.server_jobs_due() ? 'outreach') from (select test.o_add('body_shop', 'Waiting Shop', 'info@waitingshop.test', 'https://waitingshop.test')) x), '[]|0|f');
 update outreach_contacts set proof_at = '2031-07-07 16:00+00', created_at = '2031-07-07 16:00+00' where status = 'ready';
 -- Tue Jul 8 2031, 11:00 in Toronto
 select app.outreach_run('2031-07-08 15:00+00');
 select test.eq('17 switched off: nothing is sent', (select count(*) from notification_outbox where code = 'outreach_letter'), 0::bigint);
+select test.eq('17 switched off: Growth gets no work', (select count(*) from agent_escalations where source_ref like 'outreach:%'), 0::bigint);
 select app.outreach_settings_save(test.id('crawl_admin'), '{"kind": "press", "enabled": true, "daily_max": 1}');
 update outreach_kinds set enabled_at = '2031-07-08 14:00+00' where kind = 'press';
 select app.outreach_run('2031-07-06 15:00+00');
@@ -695,7 +714,7 @@ select test.eq('17 switched on: one letter that day, as the daily number says, m
   (select string_agg(format('%s|%s|%s|%s|%s', to_address, category, status, unsubscribe_token is not null, payload ->> 'consent_reason'), ';') from notification_outbox where code = 'outreach_letter'),
   'news@alpha.test|marketing|queued|t|Alpha News shows this address on its website');
 select test.ok('17 the letter holds the line, the article with its source, and no open placeholder',
-  (select body ~ 'road and traffic news' and body ~ 'know-your-rights-when-getting-tow' and body !~ '\{\{' and subject = 'Free article for Alpha News: Your rights when a tow truck arrives after a crash in Ontario' from outreach_messages));
+  (select body ~ 'We are writing because Alpha News publishes news for people' and body ~ 'know-your-rights-when-getting-tow' and body !~ '\{\{' and subject = 'Free article for Alpha News: Your rights when a tow truck arrives after a crash in Ontario' from outreach_messages));
 select test.ok('17 the email carries our mailing address, the reason and the unsubscribe',
   (select count(*) filter (where v ->> 'name' in ('company_address', 'unsubscribe_url', 'consent_reason')) = 3 from notification_catalogue, jsonb_array_elements(variables) v where code = 'outreach_letter'));
 select test.o_sent('2031-07-08 15:10+00');
@@ -744,8 +763,41 @@ select test.eq('17 switched on again: it goes', (select count(*) from notificati
 insert into email_suppressions (email, scope, reason, created_at) values ('news@epsilon.test', 'all', 'complaint', '2031-07-30 15:10+00');
 select app.outreach_run('2031-07-30 15:20+00');
 select test.eq('17 one complaint: the kind is off, the waiting letter is not sent and its business can be written to later, an Admin is told',
-  (select format('%s|%s|%s|%s', k.enabled, (select count(*) from notification_outbox where code = 'outreach_letter' and status in ('queued', 'delayed')), (select count(*) from outreach_contacts where status = 'ready'),
+  (select format('%s|%s|%s|%s', k.enabled, (select count(*) from notification_outbox where code = 'outreach_letter' and status in ('queued', 'delayed')), (select count(*) from outreach_contacts where status = 'ready' and kind = 'press'),
     (select count(*) from tasks where dedupe_key = 'outreach_stopped:press' and status = 'open')) from outreach_kinds k where kind = 'press'), 'f|0|2|1');
+-- the last look at the moment of sending. Fri Aug 8 2031
+select test.throws('17 all kinds together: 20 a day at most', $$select app.outreach_settings_save(test.id('crawl_admin'), '{"kind": "rental_company", "enabled": true, "daily_max": 12}'), app.outreach_settings_save(test.id('crawl_admin'), '{"kind": "body_shop", "enabled": true, "daily_max": 9}')$$, '%at most 20 letters a day%');
+update outreach_kinds set enabled = (kind = 'rental_company'), daily_max = 2, enabled_at = '2031-08-01 14:00+00';
+update outreach_contacts set status = 'closed' where status in ('ready', 'sent');
+select test.o_seen(test.o_add('rental_company', x || ' Rentals', 'info@' || lower(x) || 'rentals.test', 'https://' || lower(x) || 'rentals.test')) from unnest(array['Uno', 'Dos', 'Tres', 'Quatro']) x;
+update outreach_contacts set proof_at = '2031-08-07 16:00+00', created_at = '2031-08-07 16:00+00' where status = 'ready';
+select app.outreach_run('2031-08-08 15:00+00'), app.outreach_run('2031-08-08 15:05+00'), app.outreach_run('2031-08-08 15:10+00');
+create function test.o_waits() returns text language sql as $$ select string_agg(status || ' ' || to_char(send_after at time zone 'America/Toronto', 'Dy HH24'), ',' order by created_at, id) from notification_outbox where code = 'outreach_letter' and status in ('queued', 'delayed') $$;
+-- the marketing maximum holds both until midnight
+update notification_outbox set status = 'delayed', send_after = '2031-08-09 04:00+00' where code = 'outreach_letter' and status = 'queued';
+select test.eq('17 a letter held on Friday does not leave on Saturday', (select count(*) from app.outbox_claim(20, '2031-08-09 15:00+00') where code = 'outreach_letter') || '|' || test.o_waits(), '0|delayed Mon 10,delayed Mon 10');
+select app.outreach_run('2031-08-11 14:30+00');
+select test.eq('17 held letters count in the next day''s number: no third one is made', test.o_waits(), 'delayed Mon 10,delayed Mon 10');
+update outreach_kinds set daily_max = 1 where kind = 'rental_company';
+insert into leads (kind, name, email, status, business_name) select 'contact', 'Somebody', 'x@nowlead.test', 'new', c.organization from outreach_contacts c join outreach_messages m on m.contact_id = c.id join notification_outbox o on o.id = m.outbox_id where o.status = 'delayed' order by o.created_at, o.id limit 1;
+select app.outreach_claim_check('2031-08-11 14:30+00');
+select test.eq('17 one who became a lead while the letter waited is not written to', (select count(*) from outreach_contacts where kind = 'rental_company' and status = 'held' and reason like 'Already a lead%') || '|' || test.o_waits(), '1|delayed Mon 10');
+select test.eq('17 on a working day the letter leaves', (select count(*) from app.outbox_claim(20, '2031-08-11 14:30+00') where code = 'outreach_letter'), 1::bigint);
+update notification_outbox set status = 'sent', sent_at = '2031-08-11 14:31+00' where code = 'outreach_letter' and status = 'sending';
+update outreach_kinds set daily_max = 2 where kind = 'rental_company';
+select app.outreach_run('2031-08-11 15:00+00');
+update outreach_kinds set daily_max = 1 where kind = 'rental_company';
+select app.outreach_claim_check('2031-08-11 15:00+00');
+select test.eq('17 the day''s number is used up: the next letter waits for the next working day', test.o_waits(), 'delayed Tue 10');
+update notification_outbox set status_reason = 'held for booking and sign-in email (daily reserve)', send_after = '2031-08-12 04:00+00' where code = 'outreach_letter' and status = 'delayed';
+select app.outreach_claim_check('2031-08-11 15:05+00');
+select test.eq('17 a letter the email reserve would let go the same day is looked at too', test.o_waits(), 'delayed Tue 10');
+update notification_outbox set status = 'failed', status_reason = 'refused' where code = 'outreach_letter' and status = 'delayed';
+select app.outreach_run('2031-08-11 21:30+00');
+select test.eq('17 a letter that could not be sent is not shown as sent', (select count(*) from outreach_contacts where reason = 'The letter was not sent: refused' and status = 'held'), 1::bigint);
+-- only an answer to our letter is read without what it quotes
+select test.eq('17 a sentence that begins with From: is not cut off', app.email_own_words(E'Hi\nFrom: Friday I need a car\nThanks'), E'Hi\nFrom: Friday I need a car\nThanks');
+select test.ok('17 other emails are read as before', pg_get_functiondef('app.email_no_answer(uuid)'::regprocedure) ~ 'case when \(app\.outreach_of');
 -- the company page without a mailing address sends nothing
 select test.throws('17 an agent cannot switch a kind on, though its account is an Admin''s', format($$select app.outreach_settings_save(%L, '{"kind": "press", "enabled": true}')$$, test.id('crawl_agent')), '%Admin does this%');
 update program_settings set company_address = null;

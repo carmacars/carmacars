@@ -23596,7 +23596,7 @@
     "status": "in progress",
     "asked": "Jan 1 2027, 9:02 pm Toronto (the owner)",
     "owner_quote": "\"growth agent should be reaching out to local newspapers and blogs and stuff and whatever else for PR to get us written about and published with suggested articles and stuff like that, amongst doing a bunch of other stuff to kind of grow us and doing outreach to car owners and car rental companies and whatever else is relevant.\"",
-    "rule": "each kind has its own switch, off until the owner has seen a sample. A low number a day, working days and hours only. Returned emails or one complaint stop it by themselves. An answer from a business that is interested goes to Sales; an answer from a journalist stays with Growth.",
+    "rule": "each kind has its own switch, off until the owner has seen a sample. A low number a day, at most 20 for all kinds together, working days and hours only, checked again when a letter leaves. While a kind is off nothing is read, looked for or queued. Returned emails or one complaint stop it by themselves. An answer from a business that is interested goes to Sales; an answer from a journalist stays with Growth.",
     "done_when": "live and switched on, one letter of each kind went to a business that showed its address itself, an answer reached the right agent, and an unsubscribe stopped the next email.",
     "proof": "supabase/migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; the release switches nothing on, an Admin does after the live check",
     "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/lib/email-ses.test.ts (REQ-1562)",

@@ -22,6 +22,7 @@ create table public.outreach_kinds (
   agent_role text not null references public.agent_roles(role),
   needs_story boolean not null default false,
   who text not null,
+  openings text[] not null check (cardinality(openings) between 1 and 9),   -- our own first lines: an agent picks one, it never writes one
   reply_steps text not null,
   subject text not null check (char_length(subject) between 5 and 150),
   letter text not null check (char_length(letter) between 50 and 3000),
@@ -98,59 +99,79 @@ do $$ declare t text; begin
 end $$;
 
 -- ---------------------------------------------------------------- who may be written to
-create function app.outreach_host(p_url text) returns text language sql immutable set search_path to 'public', 'app', 'pg_temp' as
+create function app.outreach_host(p_url text) returns text language sql immutable as
 $$ select substring(lower(btrim(p_url)) from '^https?://(?:[^/@]*@)?(?:www\.)?([^/:?#]+)') $$;
 
-create function app.outreach_shared_mail(p_host text) returns boolean language sql immutable set search_path to 'public', 'app', 'pg_temp' as
+create function app.outreach_shared_mail(p_host text) returns boolean language sql immutable as
 $$ select coalesce(p_host ~ '^((gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|aol|proton|protonmail|gmx|mail|rogers|bell|sympatico|cogeco|telus|shaw)\.(com|ca|net|me)|hotmail\.co\.uk|yahoo\.co\.uk|bellnet\.ca)$', false) $$;
 
 -- a page of somebody else that lists businesses: an address there was not published by the business itself
-create function app.outreach_listing_site(p_host text) returns boolean language sql immutable set search_path to 'public', 'app', 'pg_temp' as
+create function app.outreach_listing_site(p_host text) returns boolean language sql immutable as
 $$ select coalesce(p_host ~ '(^|\.)(facebook|instagram|linkedin|twitter|x|tiktok|youtube|reddit|yelp|yellowpages|canpages|411|bbb|google|bing|kijiji|craigslist|autotrader|cargurus|carfax|turo|tripadvisor|foursquare|mapquest|cylex|hotfrog|manta|zoominfo|rocketreach|apollo|hunter|crunchbase|indeed|glassdoor|wikipedia)\.[a-z.]{2,6}$', false) $$;
 
--- null: may be written to. Else the reason not to. p_id: the contact itself, left out of "already on the list"
-create function app.outreach_block(p_email text, p_page text, p_id uuid default null) returns text
+-- the part of a host one business registers: news.smith.ca and www.smith.ca are both smith.ca. A page on a site builder keeps its whole host.
+create function app.outreach_domain(p_host text) returns text language sql immutable as
+$$ select case when lower(p_host) ~ '\.(wixsite|wordpress|squarespace|blogspot|weebly|webflow|myshopify|godaddysites|business|square|substack|netlify|github|pages)\.[a-z]{2,4}$' then lower(p_host)
+     else substring(lower(p_host) from '([^.]+(?:\.(?:on|qc|bc|ab|mb|sk|ns|nb|co|com|org|net))?\.[^.]+)$') end $$;
+create function app.outreach_mail_domain(p_email text) returns text language sql immutable as
+$$ select case when not app.outreach_shared_mail(split_part(lower(btrim(p_email)), '@', 2)) then app.outreach_domain(split_part(lower(btrim(p_email)), '@', 2)) end $$;
+-- a business's name to compare: "The Smith Motors Inc." is smithmotors. Too short a name says nothing
+create function app.outreach_name(p text) returns text language sql immutable as
+$$ select case when char_length(x) >= 4 then x end from (select regexp_replace(regexp_replace(replace(translate(lower(coalesce(p, '')), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ', 'aaaaaaceeeeiiiinooooouuuuyy'), '&', ' and '), '\m(inc|incorporated|ltd|limited|corp|corporation|co|company|the)\M', ' ', 'g'), '[^a-z0-9]+', '', 'g') x) q $$;
+
+-- does this domain carry the name of the business? A directory has the shop's name in its page, never in its domain. A word that
+-- any shop or any town could have says nothing. p_strict (a gmail address): the domain is the name, or its first part
+create function app.outreach_own_site(p_name text, p_host text, p_strict boolean) returns boolean
+language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
+  with d as (select regexp_replace(split_part(app.outreach_domain(p_host), '.', 1), '[^a-z0-9]', '', 'g') l, app.outreach_name(p_name) n),
+  w as (select exists (select 1 from regexp_split_to_table(translate(lower(p_name), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ''’', 'aaaaaaceeeeiiiinooooouuuuyy'), '[^a-z0-9]+') x, d
+     where char_length(x) >= 3 and position(x in d.l) > 0
+       and x !~ '^(auto|autos|automotive|body|autobody|shops?|cars?|rentals?|rent|leas(e|ing)|limo\w*|motors?|collision|repairs?|cent(er|re)|services?|news|newspaper|magazine|blog|media|press|post|times|daily|weekly|local|community|business|company|group|dealers?|sales|toronto|greater|area|ontario|canada|canadian|markham|vaughan|brampton|mississauga|scarborough|etobicoke|york|north|east|west|south|downtown|oshawa|ajax|pickering|whitby|durham|peel|halton|oakville|burlington|milton|hamilton|richmond|hill|newmarket|aurora|from|with|your|best|city|town|the|and|for|our|new|all|one|inc|ltd|gta)$') own)
+  select coalesce(d.l = d.n or d.l = regexp_replace(replace(lower(p_name), '&', 'and'), '[^a-z0-9]+', '', 'g') or (w.own and (not p_strict or (char_length(d.l) >= 6 and position(d.l in d.n) = 1))), false) from d, w $$;
+
+-- null: may be written to. Else the reason not to. Somebody we know is found by the address, the domain of the address or of the
+-- page, and the name. p_id: the contact itself, left out of "already on the list"
+create function app.outreach_block(p_email text, p_page text, p_name text, p_id uuid default null) returns text
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
   e text := lower(btrim(coalesce(p_email, '')));
   h text := split_part(e, '@', 2);
-  own text := case when not app.outreach_shared_mail(h) then h end;   -- their company's own domain
   page text := app.outreach_host(p_page);
+  own text[] := array_remove(array[app.outreach_mail_domain(e), app.outreach_domain(page)], null);
+  nm text := app.outreach_name(p_name);
 begin
   if e !~ '^[^@\s]+@[^@\s]+\.[a-z]{2,}$' then return 'Not an email address'; end if;
   if page is null or app.outreach_listing_site(page) then return 'The page is a directory or a social page: give the page on the business''s own website'; end if;
-  if app.sender_is_automated(e, null) or app.email_is_our_company(e) or h ~ '(^|\.)(carmacars\.ca|blindspotcarrental\.ca)$' then return 'A machine''s mailbox or our own'; end if;
+  if app.sender_is_automated(e, null) or app.email_is_our_company(e) or concat_ws(' ', h, page) ~ '(^|[. ])(carmacars\.ca|blindspotcarrental\.ca)( |$)' then return 'A machine''s mailbox or our own'; end if;
   if split_part(e, '@', 1) ~ '^(careers?|jobs?|hr|recruit\w*|resumes?|privacy|legal|abuse|webmaster|billing|accounts?|accounting|payables?|invoices?|complaints?|security)$' then
     return 'That mailbox is for something else: use the one for news, partners or general questions';
   end if;
-  if h ~ '(^|\.)(gc\.ca|gov\.[a-z.]+|ontario\.ca|toronto\.ca)$' then return 'A government address'; end if;
+  if concat_ws(' ', h, page) ~ '(^|[. ])(gc\.ca|gov\.[a-z.]+|ontario\.ca|toronto\.ca)( |$)' then return 'A government address'; end if;
+  -- never an insurer, a broker or an adjuster, whether we know them or not
+  if concat_ws(' ', p_name, h, page) ~* '(insurance|assurance|insurer|underwrit|broker|\madjust(er|ers|ing)\M)' or app.email_from_insurer(e)
+     or exists (select 1 from insurers i where e in (lower(i.billing_email), lower(i.claims_email)) or app.outreach_mail_domain(i.billing_email) = any(own) or app.outreach_mail_domain(i.claims_email) = any(own) or app.outreach_name(i.name) = nm) then return 'An insurer or a broker: we do not write to them'; end if;
   if app.email_suppressed(e, true) then return 'On the stop list: unsubscribed, returned or complained'; end if;
-  if exists (select 1 from users u where lower(u.email) = e or split_part(lower(u.email), '@', 2) = own) or exists (select 1 from user_email_aliases a where lower(a.email) = e)
-     or exists (select 1 from renters r where lower(r.email) = e or split_part(lower(r.email), '@', 2) = own)
-     or exists (select 1 from drivers d where lower(d.email) = e or split_part(lower(d.email), '@', 2) = own) or app.comms_renter(e, null) is not null then
+  if exists (select 1 from users u where lower(u.email) = e or app.outreach_mail_domain(u.email) = any(own)) or exists (select 1 from user_email_aliases a where lower(a.email) = e)
+     or exists (select 1 from renters r where lower(r.email) = e or app.outreach_mail_domain(r.email) = any(own))
+     or exists (select 1 from drivers d where lower(d.email) = e or app.outreach_mail_domain(d.email) = any(own)) or app.comms_renter(e, null) is not null then
     return 'Already a customer or staff';
   end if;
-  if exists (select 1 from owners o where lower(o.email) = e or split_part(lower(o.email), '@', 2) = own)
+  if exists (select 1 from owners o where lower(o.email) = e or app.outreach_mail_domain(o.email) = any(own) or nm in (app.outreach_name(o.corporation_name), app.outreach_name(o.legal_name)))
      or exists (select 1 from investors i where lower(i.email) = e) or exists (select 1 from owner_cosigners c where lower(c.email) = e) then return 'Already an owner or investor'; end if;
-  if exists (select 1 from partners p where lower(p.email) = e or split_part(lower(p.email), '@', 2) = own)
-     or exists (select 1 from partner_signups p where lower(p.email) = e or split_part(lower(p.email), '@', 2) = own)
-     or exists (select 1 from partner_invites p where lower(p.email) = e or split_part(lower(p.email), '@', 2) = own)
-     or exists (select 1 from referral_partners p where e in (lower(p.email), lower(p.billing_email)) or split_part(lower(p.email), '@', 2) = own) then return 'Already a partner, or asked to be one'; end if;
-  if app.email_from_insurer(e) or exists (select 1 from insurers i where lower(i.billing_email) = e or split_part(lower(i.billing_email), '@', 2) = own) then return 'An insurer'; end if;
-  if (app.email_sender_known(e)).id is not null or exists (select 1 from suppliers s where lower(s.contact_email) = e or split_part(lower(s.contact_email), '@', 2) = own) then return 'A supplier or service we use'; end if;
-  if exists (select 1 from leads l where lower(btrim(l.email)) = e or split_part(lower(btrim(l.email)), '@', 2) = own) then return 'Already a lead: Sales has them'; end if;
+  if exists (select 1 from partners p where lower(p.email) = e or app.outreach_mail_domain(p.email) = any(own) or app.outreach_domain(app.outreach_host(p.site_url)) = any(own) or nm in (app.outreach_name(p.business_name), app.outreach_name(p.legal_name)))
+     or exists (select 1 from partner_signups p where lower(p.email) = e or app.outreach_mail_domain(p.email) = any(own) or app.outreach_domain(app.outreach_host(regexp_replace(p.website, '^(?!https?://)', 'https://', 'i'))) = any(own) or app.outreach_name(p.company) = nm)
+     or exists (select 1 from partner_invites p where lower(p.email) = e or app.outreach_mail_domain(p.email) = any(own) or app.outreach_name(p.business_name) = nm)
+     or exists (select 1 from referral_partners p where e in (lower(p.email), lower(p.billing_email)) or app.outreach_mail_domain(p.email) = any(own) or app.outreach_name(p.business_name) = nm) then return 'Already a partner, or asked to be one'; end if;
+  if (app.email_sender_known(e)).id is not null or exists (select 1 from suppliers s where lower(s.contact_email) = e or app.outreach_mail_domain(s.contact_email) = any(own) or app.outreach_domain(app.outreach_host(s.url)) = any(own) or app.outreach_name(s.name) = nm) then return 'A supplier or service we use'; end if;
+  if exists (select 1 from leads l where lower(btrim(l.email)) = e or app.outreach_mail_domain(l.email) = any(own) or app.outreach_name(l.business_name) = nm) then return 'Already a lead: Sales has them'; end if;
   if exists (select 1 from job_applications j where lower(j.email) = e) then return 'Applied for a job here'; end if;
-  if exists (select 1 from inbound_emails i where lower(i.from_address) = e or split_part(lower(i.from_address), '@', 2) = own) then return 'They already write to us'; end if;
-  if exists (select 1 from outreach_contacts c where c.id is distinct from p_id and (c.email = e or split_part(c.email, '@', 2) = own
-               or (app.outreach_host(c.page_url) = page))) then return 'This business is already on the list'; end if;
+  if exists (select 1 from inbound_emails i where lower(i.from_address) = e or app.outreach_mail_domain(i.from_address) = any(own))
+     or exists (select 1 from chat_conversations v where lower(v.email) = e or app.outreach_mail_domain(v.email) = any(own) or app.outreach_name(v.name) = nm) then return 'They already write to us'; end if;
+  if exists (select 1 from marketing_contacts m where lower(m.email) = e or app.outreach_mail_domain(m.email) = any(own)) then return 'Already on our marketing list'; end if;
+  if exists (select 1 from outreach_contacts c where c.id is distinct from p_id and (c.email = e or app.outreach_mail_domain(c.email) = any(own) or app.outreach_domain(app.outreach_host(c.page_url)) = any(own)
+               or app.outreach_name(c.organization) = nm)) then return 'This business is already on the list'; end if;
   return null;
 end $$;
-
--- the one line the agent writes: nothing in it can be an invented figure, quote, price or link
-create function app.outreach_opening_problem(p text) returns text language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
-  select case when char_length(btrim(coalesce(p, ''))) not between 20 and 220 then 'opening: one sentence of 20 to 220 characters'
-    when p ~ '[0-9$%@{}<>"“”«»\u2014\n]' or p ~* '(https?:|www\.|\.[a-z]{2,}|/|\mmillion|\mthousand|\mhundred|\mguarantee|\mfree\M|\mbest\M|\maward|\m(pay|paid|earn|price|discount|commission|partner)|\mwe (are|have|offer|will|can|promise)\M)' then 'opening: no figures, quotes, links, prices or boasts. Say in one plain sentence what on their page made you write to them'
-  end $$;
 
 create function app.outreach_render(c public.outreach_contacts, p_step integer) returns jsonb
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -181,13 +202,13 @@ language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' 
 declare v jsonb;
 begin
   update outreach_contacts set status = 'held', reason = 'The page could not be read', updated_at = now() where status = 'checking' and checks >= 3 and next_check_at <= now();
-  with due as (select id from outreach_contacts where status = 'checking' and next_check_at <= now() order by next_check_at limit least(p_limit, 20) for update skip locked),
+  with due as (select id from outreach_contacts where status = 'checking' and next_check_at <= now() and kind in (select k.kind from outreach_kinds k where k.enabled) order by next_check_at limit least(p_limit, 20) for update skip locked),
   took as (update outreach_contacts c set checks = checks + 1, next_check_at = now() + interval '3 hours' from due where c.id = due.id returning c.*)
-  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'url', page_url, 'email', email, 'organization', organization)), '[]'::jsonb) into v from took;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'url', page_url, 'email', email, 'organization', organization, 'person', person)), '[]'::jsonb) into v from took;
   return v;
 end $$;
 
--- p: {id, read: bool, url (after redirects), shown: bool, named: bool (the page names the business), refuses: text}
+-- p: {id, read: bool, url (after redirects), shown: bool, named: bool (the page names the business), person: bool (it names the person), refuses: text}
 create function app.outreach_checked(p jsonb) returns text
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
@@ -205,12 +226,14 @@ begin
       when app.outreach_listing_site(v_page) then 'The page is a directory or a social page'
       when not coalesce((p ->> 'shown')::boolean, false) then 'The page does not show this address'
       when nullif(btrim(p ->> 'refuses'), '') is not null then 'The page asks not to be written to: ' || left(p ->> 'refuses', 160)
-      -- published by the business itself: its own domain, or a small shop's shared mailbox on a site that carries its name
-      when not (v_page = v_mail or v_page like '%.' || v_mail or v_mail like '%.' || v_page)
-           and not (app.outreach_shared_mail(v_mail) and coalesce((p ->> 'named')::boolean, false)) then 'The page is not this business''s own website'
-      else app.outreach_block(c.email, c.page_url, c.id) end;
+      when not coalesce((p ->> 'named')::boolean, false) then 'The page does not name this business'
+      -- published by the business itself: on a site whose address carries its name, and an address of that site or a shared mailbox (gmail)
+      when not (((v_page = v_mail or v_page like '%.' || v_mail or v_mail like '%.' || v_page) and app.outreach_own_site(c.organization, v_page, false))
+                or (app.outreach_shared_mail(v_mail) and app.outreach_own_site(c.organization, v_page, true))) then 'The page is not this business''s own website'
+      else coalesce(app.outreach_block(c.email, c.page_url, c.organization, c.id), app.outreach_block(c.email, coalesce(p ->> 'url', c.page_url), c.organization, c.id)) end;
   end if;
   update outreach_contacts set status = case when v_why is null then 'ready' else 'held' end, reason = v_why, proof_at = now(),
+         person = case when (p ->> 'person')::boolean then person end,   -- a name their page does not show is not used
          proof = jsonb_build_object('url', coalesce(p ->> 'url', c.page_url), 'email', c.email, 'read_at', now()), updated_at = now() where id = c.id;
   return case when v_why is null then 'ready' else 'held' end;
 end $$;
@@ -241,10 +264,60 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
 
 create function app.outreach_wanted(p_kind text) returns integer
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  -- off: three ready ones, so an Admin sees real letters before switching it on. On: two days of letters
-  select greatest(0, case when k.enabled then 2 * k.daily_max else 3 end
+  -- two days of letters; nothing is looked for while the kind is off
+  select greatest(0, 2 * k.daily_max
            - (select count(*) from outreach_contacts c where c.kind = k.kind and c.status in ('checking', 'ready')))::integer
-    from outreach_kinds k where k.kind = p_kind and k.stopped_reason is null $$;
+    from outreach_kinds k where k.kind = p_kind and k.enabled $$;
+
+-- the owner's limit for all kinds together (Jan 1 2027: "at most 20 first letters and follow-ups a day in total, working days only")
+create function app.outreach_total_max() returns integer language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$ select 20 $$;
+
+-- what counts for today: sent or being sent since midnight and, for p_waiting, what was made and has not left yet
+create function app.outreach_today(p_kind text, p_now timestamptz, p_waiting boolean) returns integer
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select count(*)::integer from outreach_messages m join outreach_contacts c on c.id = m.contact_id join notification_outbox o on o.id = m.outbox_id
+   where (p_kind is null or c.kind = p_kind)
+     and (o.status = 'sending' or (o.status = 'sent' and o.sent_at >= app.local_midnight(app.local_date(p_now))) or (p_waiting and o.status in ('queued', 'delayed'))) $$;
+
+-- the same rules again at the moment of sending: a letter held by the marketing maximum on Friday does not leave on Saturday, held
+-- ones count in the next day's number, and one to a business we know by now is not sent
+create function app.outreach_claim_check(p_now timestamptz) returns void
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare
+  ps program_settings; v_local timestamp := p_now at time zone 'America/Toronto'; v_open boolean; v_next date; v_why text; x record;
+  v_kind jsonb := '{}'; v_all integer;
+begin
+  if not exists (select 1 from notification_outbox o where o.code = 'outreach_letter' and o.status in ('queued', 'delayed') and (o.send_after <= p_now or o.status_reason like 'held for booking%')) then return; end if;
+  perform pg_advisory_xact_lock(8015);
+  ps := app.settings();
+  v_open := app.is_business_day(v_local::date) and v_local::time >= ps.notify_marketing_from and v_local::time < ps.notify_marketing_until;
+  v_next := case when v_local::time < ps.notify_marketing_from then v_local::date else v_local::date + 1 end;
+  while not app.is_business_day(v_next) loop v_next := v_next + 1; end loop;
+  v_all := app.outreach_today(null, p_now, false);
+  for x in select o.id, c.id contact, c.email, c.page_url, c.organization, k.kind, k.enabled, k.daily_max
+             from notification_outbox o left join outreach_messages m on m.outbox_id = o.id left join outreach_contacts c on c.id = m.contact_id left join outreach_kinds k on k.kind = c.kind
+            where o.code = 'outreach_letter' and o.status in ('queued', 'delayed') and (o.send_after <= p_now or o.status_reason like 'held for booking%')   -- the email reserve lets its own go in the same call
+            order by o.created_at, o.id loop
+    if x.enabled is not true then
+      update notification_outbox o set status = 'skipped', status_reason = 'outreach is off', updated_at = now() where o.id = x.id;
+      continue;
+    end if;
+    if not v_kind ? x.kind then v_kind := v_kind || jsonb_build_object(x.kind, app.outreach_today(x.kind, p_now, false)); end if;
+    if not v_open or v_all >= app.outreach_total_max() or (v_kind ->> x.kind)::integer >= x.daily_max then
+      update notification_outbox o set status = 'delayed', status_reason = 'outreach: next working day', updated_at = now(),
+             send_after = (v_next + ps.notify_marketing_from) at time zone 'America/Toronto' where o.id = x.id;
+      continue;
+    end if;
+    v_why := app.outreach_block(x.email, x.page_url, x.organization, x.contact);
+    if v_why is not null then
+      update notification_outbox o set status = 'skipped', status_reason = left(v_why, 120), updated_at = now() where o.id = x.id;
+      update outreach_contacts set status = 'held', reason = v_why, updated_at = now() where id = x.contact and status = 'sent';
+      continue;
+    end if;
+    v_all := v_all + 1;
+    v_kind := v_kind || jsonb_build_object(x.kind, (v_kind ->> x.kind)::integer + 1);
+  end loop;
+end $$;
 
 create function app.outreach_run(p_now timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -259,6 +332,9 @@ begin
    where x.status = 'sent' and exists (select 1 from email_suppressions s where s.email = x.email and s.reason = 'bounce' and s.lifted_at is null);
   update outreach_contacts x set status = 'declined', reason = 'Asked us to stop', updated_at = now()
    where x.status in ('sent', 'replied') and exists (select 1 from email_suppressions s where s.email = x.email and s.reason in ('complaint', 'unsubscribe') and s.lifted_at is null);
+  update outreach_contacts x set status = 'held', reason = 'The letter was not sent: ' || coalesce(o.status_reason, o.status), updated_at = now()
+    from outreach_messages m join notification_outbox o on o.id = m.outbox_id
+   where x.status = 'sent' and m.contact_id = x.id and m.step = 1 and o.status in ('failed', 'suppressed', 'skipped');
   for k in select * from outreach_kinds where enabled loop
     select * into h from app.outreach_health(k.kind);
     if h.complained > 0 or (h.bounced >= 2 and h.bounced * 100 > 3 * h.sent) then
@@ -273,8 +349,8 @@ begin
   -- no mailing address, no letter (the law asks for it)
   if app.company_address() is not null then
     for k in select * from outreach_kinds where enabled order by sort loop
-      continue when (select count(*) from outreach_messages m join outreach_contacts x on x.id = m.contact_id
-                      where x.kind = k.kind and m.created_at >= app.local_midnight(v_local::date)) >= k.daily_max;
+      exit when app.outreach_today(null, p_now, true) >= app.outreach_total_max();
+      continue when app.outreach_today(k.kind, p_now, true) >= k.daily_max;
       -- one a run: a follow-up first, then the oldest ready one
       c := null; v_step := 2;
       select x.* into c from outreach_contacts x join outreach_messages m on m.contact_id = x.id and m.step = 1 join notification_outbox o on o.id = m.outbox_id
@@ -291,7 +367,7 @@ begin
         update outreach_contacts set status = 'checking', checks = 0, next_check_at = now(), updated_at = now() where id = c.id;
         continue;
       end if;
-      v_why := app.outreach_block(c.email, c.page_url, c.id);   -- again before each letter: they may be a customer or a lead by now
+      v_why := app.outreach_block(c.email, c.page_url, c.organization, c.id);   -- again before each letter: they may be a customer or a lead by now
       if k.needs_story and not exists (select 1 from outreach_stories s where s.slug = c.story and s.is_active) then v_why := 'Its story is switched off'; end if;
       if v_why is not null then
         update outreach_contacts set status = 'held', reason = v_why, updated_at = now() where id = c.id;
@@ -339,7 +415,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
 
 -- the sender's own words, without the email they answer (Outlook's line and "From:" too)
 create function app.email_own_words(p text) returns text language sql immutable set search_path to 'public', 'app', 'pg_temp' as
-$_$ select btrim(regexp_replace(replace(coalesce(p, ''), E'\r', ''), E'(^|\n)\\s*(>|On [^\n]{0,160}\n?[^\n]{0,80}wrote:|-{2,} ?(Original|Forwarded) |_{5,}|\\*?(From|De)\\*?: |You are receiving this because ).*$', '')) $_$;
+$_$ select btrim(regexp_replace(replace(coalesce(p, ''), E'\r', ''), E'(^|\n)\\s*(>|On [^\n]{0,160}\n?[^\n]{0,80}wrote:|-{2,} ?(Original|Forwarded) |_{5,}|\\*?(From|De)\\*?: [^\n]+\n\\s*\\*?(Sent|Date|To|Subject|Envoy[^ :]*|Objet)\\*?: |You are receiving this because ).*$', '')) $_$;
 revoke all on function app.email_own_words(text) from public, anon, authenticated;
 grant execute on function app.email_own_words(text) to service_role;
 
@@ -352,6 +428,7 @@ declare
   v_top text := app.email_own_words(p_body);
   v_stop boolean;
 begin
+  if (app.outreach_of(p_from, p_subject)).id is null then return false; end if;   -- other mail never waits for a run
   perform pg_advisory_xact_lock(8015);
   c := app.outreach_of(p_from, p_subject);
   if c.id is null then return false; end if;
@@ -389,7 +466,7 @@ begin
   return jsonb_build_object(
     'address_set', app.company_address() is not null,
     'kinds', (select jsonb_agg(jsonb_build_object('kind', k.kind, 'label', k.label, 'enabled', k.enabled, 'stopped_reason', k.stopped_reason, 'daily_max', k.daily_max,
-        'agent', k.agent_role, 'who', k.who, 'needs_story', k.needs_story, 'wanted', coalesce(app.outreach_wanted(k.kind), 0), 'subject', k.subject, 'letter', k.letter, 'follow_up', k.follow_up,
+        'agent', k.agent_role, 'who', k.who, 'openings', k.openings, 'needs_story', k.needs_story, 'wanted', coalesce(app.outreach_wanted(k.kind), 0), 'subject', k.subject, 'letter', k.letter, 'follow_up', k.follow_up,
         'ready', (select count(*) from outreach_contacts c where c.kind = k.kind and c.status = 'ready'),
         'sent', (select count(*) from outreach_messages m join outreach_contacts c on c.id = m.contact_id join notification_outbox o on o.id = m.outbox_id where c.kind = k.kind and m.step = 1 and o.status = 'sent'),
         'replied', (select count(*) from outreach_contacts c where c.kind = k.kind and c.replied_at is not null),
@@ -428,16 +505,19 @@ begin
     if char_length(p ->> 'organization') > 80 or p ->> 'organization' ~ '[/:@]' or (p ->> 'organization' ~* '\.[a-z]{2,}' and lower(btrim(p ->> 'organization')) is distinct from app.outreach_host(p ->> 'page_url')) then
       raise exception 'organization: only its name' using errcode = '22023';
     end if;
+    if concat(p ->> 'organization', p ->> 'person') ~ '[^A-Za-zÀ-ÖØ-öø-ÿ0-9 &''’.,()+!-]' then raise exception 'organization, person: letters, digits and plain signs only' using errcode = '22023'; end if;
     if coalesce(p ->> 'page_url', '') !~ '^https?://[^\s]+$' then raise exception 'page_url: the page of their website that shows the address' using errcode = '22023'; end if;
     if coalesce(p ->> 'person', '') ~ '[0-9@{}<>/:\n]|\.[a-z]{2,}' or char_length(coalesce(p ->> 'person', '')) > 60 then raise exception 'person: a name as their page shows it, or leave it out' using errcode = '22023'; end if;
-    v_why := coalesce(app.outreach_opening_problem(p ->> 'opening'), app.outreach_block(p ->> 'email', p ->> 'page_url'));
+    if coalesce(p ->> 'opening', '') !~ '^[1-9]$' or (p ->> 'opening')::integer > cardinality(k.openings) then raise exception 'opening: the number of one of the openings of this kind, 1 to %', cardinality(k.openings) using errcode = '22023'; end if;
+    v_why := app.outreach_block(p ->> 'email', p ->> 'page_url', p ->> 'organization');
     if v_why is not null then raise exception '%', v_why using errcode = '22023'; end if;
     insert into outreach_contacts (kind, organization, person, role, city, email, page_url, story, opening, added_by)
     values (k.kind, regexp_replace(btrim(p ->> 'organization'), '[{}<>\s]+', ' ', 'g'), nullif(btrim(coalesce(p ->> 'person', '')), ''), nullif(btrim(coalesce(p ->> 'role', '')), ''), nullif(btrim(coalesce(p ->> 'city', '')), ''),
-            lower(btrim(p ->> 'email')), btrim(p ->> 'page_url'), case when k.needs_story then p ->> 'story' end, btrim(p ->> 'opening'), p_by)
+            lower(btrim(p ->> 'email')), btrim(p ->> 'page_url'), case when k.needs_story then p ->> 'story' end, k.openings[(p ->> 'opening')::integer], p_by)
     returning * into c;
     return jsonb_build_object('ok', true, 'id', c.id, 'status', c.status, 'next', 'The site reads the page itself. Nothing is sent before that.');
   end if;
+  perform pg_advisory_xact_lock(8015);
   select * into c from outreach_contacts where id = (p ->> 'id')::uuid for update;
   if c.id is null then raise exception 'Not found' using errcode = 'P0002'; end if;
   if v_out = 'published' then
@@ -473,6 +553,9 @@ begin
   if v_on and not k.enabled and app.company_address() is null then raise exception 'Set our mailing address in Site settings first: every letter must show it' using errcode = '22023'; end if;
   if (p ? 'letter' and p ->> 'letter' !~ '\{\{opening\}\}') or (p ? 'letter' and k.needs_story and p ->> 'letter' !~ '\{\{article\}\}') then
     raise exception 'Keep {{opening}}%in the letter', case when k.needs_story then ' and {{article}} ' else ' ' end using errcode = '22023';
+  end if;
+  if v_on and coalesce(nullif(p ->> 'daily_max', '')::integer, k.daily_max) + (select coalesce(sum(x.daily_max), 0) from outreach_kinds x where x.enabled and x.kind <> k.kind) > app.outreach_total_max() then
+    raise exception 'All kinds together send at most % letters a day: lower this number or another kind''s', app.outreach_total_max() using errcode = '22023';
   end if;
   if k.enabled and not v_on then perform app.outreach_stop(k.kind, null); end if;
   update outreach_kinds set enabled = v_on, enabled_at = case when v_on and not k.enabled then now() else enabled_at end, stopped_reason = case when v_on then null else stopped_reason end,
@@ -526,8 +609,11 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
 
 select pg_temp.patch_fn('app.alert_routes()'::regprocedure, $o$'^/admin/marketing/presence$', $o$, $n$'^/admin/marketing/outreach$', '^/admin/marketing/presence$', $n$);
 
--- an answer written in Outlook quotes our whole email, its "Unsubscribe" too: it was taken for a newsletter and got no answer
-select pg_temp.patch_fn('app.email_no_answer(uuid)'::regprocedure, $o$  v_top := regexp_replace(coalesce(e.body, ''),$o$, $n$  v_top := regexp_replace(app.email_own_words(e.body),$n$);
+-- an answer to our letter written in Outlook quotes the whole letter, its "Unsubscribe" too. Every other email is read as before
+select pg_temp.patch_fn('app.email_no_answer(uuid)'::regprocedure, $o$  v_top := regexp_replace(coalesce(e.body, ''),$o$, $n$  v_top := regexp_replace(case when (app.outreach_of(e.from_address, e.subject)).id is not null then app.email_own_words(e.body) else coalesce(e.body, '') end,$n$);
+-- the last look before a letter leaves
+select pg_temp.patch_fn('app.outbox_claim(integer,timestamptz)'::regprocedure, $o$  return query select * from app.outbox_claim_pre7315(p_limit, p_now);$o$, $n$  perform app.outreach_claim_check(p_now);   -- 8015
+  return query select * from app.outbox_claim_pre7315(p_limit, p_now);$n$);
 -- an answer to a letter is never a new lead and gets no automatic answer: the agent reads it
 select pg_temp.patch_fn('app.email_lead_capture(jsonb)'::regprocedure, $o$  perform app.email_to_a_person(e.id);$o$, $n$  if e.renter_id is null and e.owner_id is null and (app.outreach_of(v_from, p ->> 'subject')).id is not null then   -- 8015
     if e.id is null then perform app.outreach_reply(v_from, p ->> 'subject', p ->> 'body'); end if;
@@ -551,8 +637,8 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $o$       
 
 alter function app.server_jobs_due() rename to server_jobs_due_pre8015;
 create function app.server_jobs_due() returns jsonb language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select app.server_jobs_due_pre8015() || case when exists (select 1 from outreach_contacts where status = 'checking' and next_check_at <= now())
-      or (app.is_business_day((now() at time zone 'America/Toronto')::date) and (now() at time zone 'America/Toronto')::time between time '10:00' and time '16:00')
+  select app.server_jobs_due_pre8015() || case when exists (select 1 from outreach_kinds where enabled) and (exists (select 1 from outreach_contacts where status = 'checking' and next_check_at <= now())
+      or app.is_business_day((now() at time zone 'America/Toronto')::date) and (now() at time zone 'America/Toronto')::time between time '10:00' and time '16:00')
     then '{"outreach": true}'::jsonb else '{}'::jsonb end $$;
 
 create function public.server_outreach_due() returns jsonb language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$ select app.outreach_checks_due() $$;
@@ -643,8 +729,9 @@ Be careful with anyone who promises you an income. What a car earns depends on h
 Disclosure: CarmaCars, which wrote this article, runs a program that rents out cars for their owners.$a$,
  array['https://carmacars.ca/list-your-car']);
 
-insert into public.outreach_kinds (kind, label, sort, agent_role, needs_story, who, reply_steps, subject, letter, follow_up) values
+insert into public.outreach_kinds (kind, label, sort, agent_role, needs_story, openings, who, reply_steps, subject, letter, follow_up) values
 ('press', 'Newspapers and blogs', 1, 'growth', true,
+ array['We are writing because {{organization}} publishes news for people in or near the Greater Toronto Area.', 'We are writing because {{organization}} writes about cars and driving.', 'We are writing because {{organization}} writes about living in or near the Greater Toronto Area.'],
  'Local newspapers, neighbourhood news sites, and blogs about cars, driving, money or life in the Greater Toronto Area. Use the newsroom, tips or editor address, or a writer who covers driving, traffic, insurance or local business. Never a student paper, a site that sells posts, or a writer''s private page.',
  'You (Growth) answer. Answer only with facts from the article or from a page of our website. Never invent a quote, a figure or a customer, and never name the owner or any person here: our answers come from the company. A question you cannot answer from those, a request for an interview, a photo or payment: hand back to a person, and tell the writer we will come back to them. We never pay for a post. When the article is out, call outreach_record with published and its address.',
  'Free article for {{organization}}: {{story_title}}',
@@ -675,6 +762,7 @@ We will not write about this again.
 {{brand}}
 {{site}}$l$),
 ('rental_company', 'Car rental companies', 2, 'sales', false,
+ array['We are writing because {{organization}} rents out cars in or near the Greater Toronto Area.'],
  'Independent car rental companies in the Greater Toronto Area and nearby, with their own cars and their own website. Never a national chain, a broker or a peer-to-peer host.',
  'Treat them as a rental company, never as a renter: no offer, no booking. Answer their question from our page for rental companies (/partners/rental-companies), and send them to its application form. Promise no number of bookings, no price and no commission figure: those are in the agreement. When they want terms or a call, hand back to a person with the whole story.',
  'Listing some of your cars with {{brand}}',
@@ -707,6 +795,7 @@ We will not write about this again.
 
 {{brand}}$l$),
 ('car_owner', 'Car owners (businesses)', 3, 'sales', false,
+ array['We are writing because {{organization}} sells cars in or near the Greater Toronto Area.', 'We are writing because {{organization}} leases cars to its customers.', 'We are writing because {{organization}} drives customers in its own cars.', 'We are writing because {{organization}} uses its own cars for its work.'],
  'Businesses in the Greater Toronto Area that own cars which stand still part of the time and that show a business email: small dealers, leasing companies, chauffeur and limousine services, companies with pool cars. Never a private person or a private seller''s ad.',
  'Treat them as a car owner, never as a renter: no rental offer. Answer from our page for owners (/list-your-car) and send them to its short form. Promise no earnings. Say plainly that fees apply when they ask about money. When they want to talk about terms, hand back to a person with the whole story.',
  'Cars at {{organization}} that stand still',
@@ -735,6 +824,7 @@ We will not write about this again.
 
 {{brand}}$l$),
 ('body_shop', 'Body shops', 4, 'sales', false,
+ array['We are writing because {{organization}} repairs cars after a collision.'],
  'Independent body shops and collision repair shops in the Greater Toronto Area with their own website. Never a tow truck company and never a chain''s head office.',
  'Treat them as a referral partner, never as a renter. Answer from our page for body shops (/partners/body-shops) and send them to its sign-up. Do not write a fee amount: the page shows it. Never give insurance advice. When they want other terms or a call, hand back to a person with the whole story.',
  'A rental car for customers of {{organization}}',
