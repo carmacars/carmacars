@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fetchRetry, parseAnswers, parseResult, system } from './agent.mjs';
+import { cronJobs } from '../scripts/cron-jobs.mjs';
 
 test('the last RESULT line decides', () => {
   assert.deepEqual(parseResult('Looked it up.\nRESULT {"result":"done","summary":"Resent the agreement."}'), { result: 'done', summary: 'Resent the agreement.' });
@@ -894,4 +895,10 @@ test('REQ-1148: every file the runner needs is copied to the server and into its
   }
   assert.ok(seen.has('plain-words.mjs') && seen.has('roles.json') && seen.has('review.mjs'), 'the list is really read');
   assert.match(sh, /does NOT stay up/, 'the deploy says so when the runner stops again');
+});
+// REQ-1538 (8038): the count of the day and its Tech To do once ran only when the WhatsApp poster asked, so never while WhatsApp was not linked
+test('the evening count of the agents has its own schedule', () => {
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  const jobs = cronJobs(readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]));
+  assert.match([...jobs.values()].map((j) => j.command).join('\n'), /app\.agent_wa_digest\(\)/);
 });

@@ -3448,8 +3448,10 @@ export type Database = {
           angle: string | null;
           added_later_at: string | null;
           client_key: string | null;
+          sort_tries: number;
+          sort_tried_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['condition_report_photos']['Row'], 'id' | 'damage_id' | 'storage_bucket' | 'taken_at' | 'uploaded_by' | 'device_taken_at' | 'latitude' | 'longitude' | 'width' | 'height' | 'quality_flags' | 'purge_after' | 'angle' | 'added_later_at' | 'client_key'>;
+        Insert: Insert<Database['public']['Tables']['condition_report_photos']['Row'], 'id' | 'damage_id' | 'storage_bucket' | 'taken_at' | 'uploaded_by' | 'device_taken_at' | 'latitude' | 'longitude' | 'width' | 'height' | 'quality_flags' | 'purge_after' | 'angle' | 'added_later_at' | 'client_key' | 'sort_tries' | 'sort_tried_at'>;
         Update: Partial<Database['public']['Tables']['condition_report_photos']['Row']>;
         Relationships: [];
       };
@@ -19639,6 +19641,8 @@ export type Database = {
       server_handover_angle: { Args: { p_path: string; p_angle: string }; Returns: undefined };
       server_handover_angle_move: { Args: { p_by: string; p_path: string; p_angle: string }; Returns: undefined };
       server_handover_field_people: { Args: { p_user: string }; Returns: Json };
+      server_handover_sort_left: { Args: { p_limit: number }; Returns: Json };
+      server_handover_try: { Args: { p_path: string }; Returns: undefined };
       server_handover_unsorted: { Args: { p_booking: string }; Returns: Json };
       server_hire_auto_done: { Args: { p_app: string; p: Json }; Returns: Json };
       server_hire_auto_due: { Args: { p_limit?: number }; Returns: Json };
