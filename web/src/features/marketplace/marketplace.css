@@ -11,6 +11,7 @@
 .mp-later ul { margin: var(--s-2) 0 0; padding-left: 1.1rem; display: grid; gap: var(--s-1); }
 .mp-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
 .mp-pick .select { max-width: 100%; flex: 1 1 16rem; }
+.mp-pick .cpk { flex: 1 1 100%; min-width: 0; } /* the car picker takes the row: beside the button it collapsed to slivers (REQ-1323) */
 .mp-warn { padding: var(--s-2) var(--s-3); border-left: 3px solid var(--red-600); background: var(--red-50); border-radius: var(--r-1); }
 .mp-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: var(--s-3) 0; border: 1px solid var(--ad-line, var(--grey-200)); border-radius: var(--ui-r-tile); overflow: hidden; }
 @media (min-width: 52rem) { .mp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
