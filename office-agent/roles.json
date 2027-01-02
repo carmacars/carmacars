@@ -79,7 +79,7 @@
     "browser": true,
     "write": [
       "record_ai_answers", "record_web_presence", "record_phrase_answers",
-      "complete_todo"
+      "complete_todo", "reply_message", "outreach_add", "outreach_record"
     ]
   },
   "admin": {

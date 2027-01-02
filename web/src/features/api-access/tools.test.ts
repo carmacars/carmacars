@@ -53,6 +53,8 @@ const SQL = BASELINE_SQL
   + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1498 (7904): set_staff_phone
   + readFileSync(new URL('../../../../supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql', import.meta.url), 'utf8')
+  // REQ-1562 (8015): outreach_add, outreach_record
+  + readFileSync(new URL('../../../../supabase/migrations/8015_req1562_growth_outreach.sql', import.meta.url), 'utf8')
   // REQ-1541 (7976): set_car_supply
   + readFileSync(new URL('../../../../supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1531 (7954): replace_driver

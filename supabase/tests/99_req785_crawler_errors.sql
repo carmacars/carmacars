@@ -647,3 +647,97 @@ select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "curr
 select test.ok('16 a save of another setting does not make the list of places again',
   exists (select 1 from program_settings where effective_from = app.today()) and (select count(*) from app.sitemap_ring_place) = (select n from r1522_ring));
 select app.sitemap_ring_refresh();
+
+-- ================================================================ 17. REQ-1562 (8015): letters to the press and to businesses
+select test.eq('17 the release sends nothing: every kind is off, nobody is on the list and no letter is queued',
+  (select format('%s|%s|%s', (select count(*) from outreach_kinds where enabled), (select count(*) from outreach_contacts), (select count(*) from notification_outbox where code = 'outreach_letter'))), '0|0|0');
+select test.ok('17 the words name no person and hold no dash', not exists (select 1 from outreach_kinds k, outreach_stories s where concat_ws(' ', k.letter, k.follow_up, k.subject, k.who, k.reply_steps, s.article, s.pitch, s.title) ~* '(abbas|mahad|almash|—|–)'));
+create function test.o_add(p_kind text, p_org text, p_mail text, p_page text, p_more jsonb default '{}') returns uuid language sql as $$
+  select (app.outreach_save(test.id('crawl_admin'), jsonb_build_object('kind', p_kind, 'organization', p_org, 'email', p_mail, 'page_url', p_page, 'story', 'tow-truck-rights',
+    'opening', 'Your site covers road and traffic news for Etobicoke.') || p_more) ->> 'id')::uuid $$;
+-- as the page check answers; read at noon on the day before the test day
+create function test.o_seen(p_id uuid, p jsonb default '{}') returns text language sql as $$
+  select app.outreach_checked(jsonb_build_object('id', p_id, 'read', true, 'shown', true, 'named', true) || p) $$;
+create function test.o_sent(p_at timestamptz) returns void language sql as $$
+  update notification_outbox set status = 'sent', sent_at = p_at where code = 'outreach_letter' and status in ('queued', 'delayed') $$;
+create function test.o_state(p_org text) returns text language sql as $$ select status || coalesce('|' || reason, '') from outreach_contacts where organization = p_org $$;
+
+select test.throws('17 a directory page is refused', $$select test.o_add('press', 'A Paper', 'news@apaper.test', 'https://www.yelp.ca/biz/a-paper')$$, '%directory%');
+select test.throws('17 an opening with a figure is refused', $$select test.o_add('press', 'A Paper', 'news@apaper.test', 'https://apaper.test/contact', '{"opening": "Your 50,000 readers in Etobicoke would like this."}')$$, '%no figures%');
+select test.throws('17 a jobs mailbox is refused', $$select test.o_add('press', 'A Paper', 'careers@apaper.test', 'https://apaper.test/contact')$$, '%something else%');
+select test.throws('17 staff are refused', format($$select test.o_add('press', 'A Paper', %L, 'https://apaper.test/contact')$$, (select email from users where id = test.id('crawl_sales'))), '%customer or staff%');
+insert into leads (kind, name, email, status) values ('contact', 'Somebody', 'boss@knownlead.test', 'new');
+select test.throws('17 a colleague of a lead is refused', $$select test.o_add('rental_company', 'Known', 'info@knownlead.test', 'https://knownlead.test')$$, '%Already a lead%');
+insert into email_suppressions (email, scope, reason) values ('news@stopped.test', 'marketing', 'unsubscribe');
+select test.throws('17 an address on the stop list is refused', $$select test.o_add('press', 'Stopped', 'news@stopped.test', 'https://stopped.test')$$, '%stop list%');
+select test.throws('17 an agent or staff cannot switch it on', format($$select app.outreach_settings_save(%L, '{"kind": "press", "enabled": true}')$$, test.id('crawl_sales')), '%Admin does this%');
+
+select test.o_add('press', 'Alpha News', 'news@alpha.test', 'https://alpha.test/contact') as alpha \gset
+select test.throws('17 a second address at the same business is refused', $$select test.o_add('press', 'Alpha', 'editor@alpha.test', 'https://alpha.test/team')$$, '%already on the list%');
+select test.o_add('press', 'Beta News', 'news@beta.test', 'https://beta.test') as beta \gset
+select test.o_add('press', 'Gamma News', 'gammanews@gmail.com', 'https://gamma.test') as gamma \gset
+select test.o_add('press', 'Delta News', 'news@delta.test', 'https://delta.test') as delta \gset
+select test.o_add('press', 'Epsilon News', 'news@epsilon.test', 'https://epsilon.test') as eps \gset
+select test.eq('17 only a page that shows the address, without a note against it, makes it ready',
+  test.o_seen(:'alpha') || ',' || test.o_seen(:'beta', '{"shown": false}') || ',' || test.o_seen(:'gamma', '{"named": false}') || ',' || test.o_seen(:'delta', '{"refuses": "No solicitation"}') || ',' || test.o_seen(:'eps'), 'ready,held,held,held,ready');
+update outreach_contacts set proof_at = '2031-07-07 16:00+00', created_at = '2031-07-07 16:00+00' where status = 'ready';
+-- Tue Jul 8 2031, 11:00 in Toronto
+select app.outreach_run('2031-07-08 15:00+00');
+select test.eq('17 switched off: nothing is sent', (select count(*) from notification_outbox where code = 'outreach_letter'), 0::bigint);
+select app.outreach_settings_save(test.id('crawl_admin'), '{"kind": "press", "enabled": true, "daily_max": 1}');
+update outreach_kinds set enabled_at = '2031-07-08 14:00+00' where kind = 'press';
+select app.outreach_run('2031-07-06 15:00+00');
+select app.outreach_run('2031-07-08 12:00+00');
+select test.eq('17 not on a Sunday, not before the marketing hours', (select count(*) from outreach_messages), 0::bigint);
+select app.outreach_run('2031-07-08 15:00+00');
+select app.outreach_run('2031-07-08 15:05+00');
+select test.eq('17 switched on: one letter that day, as the daily number says, marketing with an unsubscribe',
+  (select string_agg(format('%s|%s|%s|%s|%s', to_address, category, status, unsubscribe_token is not null, payload ->> 'consent_reason'), ';') from notification_outbox where code = 'outreach_letter'),
+  'news@alpha.test|marketing|queued|t|Alpha News shows this address on its website');
+select test.ok('17 the letter holds the line, the article with its source, and no open placeholder',
+  (select body ~ 'road and traffic news' and body ~ 'know-your-rights-when-getting-tow' and body !~ '\{\{' and subject = 'Free article for Alpha News: Your rights when a tow truck arrives after a crash in Ontario' from outreach_messages));
+select test.ok('17 the email carries our mailing address, the reason and the unsubscribe',
+  (select count(*) filter (where v ->> 'name' in ('company_address', 'unsubscribe_url', 'consent_reason')) = 3 from notification_catalogue, jsonb_array_elements(variables) v where code = 'outreach_letter'));
+select test.o_sent('2031-07-08 15:10+00');
+select app.outreach_run('2031-07-09 15:00+00');
+select test.o_sent('2031-07-09 15:10+00');
+select test.eq('17 the next day the next one', (select count(*) from outreach_messages where step = 1), 2::bigint);
+select app.outreach_run('2031-07-14 15:00+00');
+select test.eq('17 no follow-up before a week', (select count(*) from outreach_messages where step = 2), 0::bigint);
+-- Epsilon answers before its follow-up
+insert into inbound_emails (message_id, from_address, subject, body, received_at) values ('o-eps', 'writer@epsilon.test', 'Re: Free article', E'Thank you, can we print it?\n\nOn Tue, CarmaCars wrote:\n> unsubscribe', '2031-07-14 15:00+00');
+select test.eq('17 an answer of a colleague stops the follow-up, makes no lead and gets no automatic answer', test.o_state('Epsilon News') || '|' ||
+  (app.email_lead_capture('{"from": "writer@epsilon.test", "inbox": "contact", "ref": "o-eps", "subject": "Re: Free article", "body": "Thank you, can we print it?"}') ->> 'quiet') || '|' || (select count(*) from leads where email = 'writer@epsilon.test'), 'replied|true|0');
+select app.outreach_run('2031-07-15 15:20+00');
+select test.o_sent('2031-07-15 15:30+00');
+select app.outreach_run('2031-07-16 15:20+00');
+select app.outreach_run('2031-07-28 15:20+00');
+select test.eq('17 one follow-up to the one who did not answer, then nothing more', (select string_agg(c.organization || m.step, ',' order by m.created_at) from outreach_messages m join outreach_contacts c on c.id = m.contact_id), 'Alpha News1,Epsilon News1,Alpha News2');
+-- the answer reaches the Growth agent with what we wrote
+update agent_roles set enabled = true, user_id = test.id('crawl_admin') where role in ('growth', 'cs');
+select app.agent_sweep('2031-07-14 15:30+00');
+select test.ok('17 the answer is for Growth, with our letter', exists (select 1 from agent_escalations where role = 'growth' and source = 'inbox' and detail ~ 'answers our outreach letter' and detail ~ 'Free article for Epsilon News'));
+-- the agent is asked to find more, once a working day
+select app.outreach_run('2031-07-28 15:40+00');
+select app.outreach_run('2031-07-28 15:45+00');
+select test.eq('17 Growth is asked for more once a day', (select count(*) from agent_escalations where source_ref = 'outreach:2031-07-28' and role = 'growth'), 1::bigint);
+-- "stop" in an answer goes on the stop list for every kind of marketing
+insert into inbound_emails (message_id, from_address, subject, body, received_at) values ('o-alpha', 'news@alpha.test', 'Re: Following up', 'Please remove us from your list.', '2031-07-29 15:00+00');
+select test.eq('17 asked to stop: on the stop list and closed', test.o_state('Alpha News') || '|' || app.email_suppressed('news@alpha.test', true), 'declined|Asked us to stop, or said no|true');
+-- a complaint stops the kind, and what waits is not sent
+select test.o_add('press', 'Zeta News', 'news@zeta.test', 'https://zeta.test') as zeta \gset
+select test.o_add('press', 'Eta News', 'news@eta.test', 'https://eta.test') as eta \gset
+select test.o_seen(:'zeta'), test.o_seen(:'eta');
+update outreach_contacts set proof_at = '2031-07-29 16:00+00' where status = 'ready';
+update outreach_kinds set daily_max = 5 where kind = 'press';
+select app.outreach_run('2031-07-30 15:00+00');
+insert into email_suppressions (email, scope, reason, created_at) values ('news@epsilon.test', 'all', 'complaint', '2031-07-30 15:10+00');
+select app.outreach_run('2031-07-30 15:20+00');
+select test.eq('17 one complaint: the kind is off, the waiting letter is not sent and its business can be written to later, an Admin is told',
+  (select format('%s|%s|%s|%s', k.enabled, (select count(*) from notification_outbox where code = 'outreach_letter' and status in ('queued', 'delayed')), (select count(*) from outreach_contacts where status = 'ready'),
+    (select count(*) from tasks where dedupe_key = 'outreach_stopped:press' and status = 'open')) from outreach_kinds k where kind = 'press'), 'f|0|2|1');
+-- the company page without a mailing address sends nothing
+update agent_roles set enabled = false, user_id = null where role in ('growth', 'cs');
+update program_settings set company_address = null;
+update site_settings set mailing_address = null;
+select test.throws('17 no mailing address: it cannot be switched on', $$select app.outreach_settings_save(test.id('crawl_admin'), '{"kind": "press", "enabled": true}')$$, '%mailing address%');

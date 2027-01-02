@@ -14458,5 +14458,15 @@
   "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
   "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
+ },
+ {
+  "id": "REQ-1562",
+  "title": "The growth agent asks local press, car owners, rental companies and body shops (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 9:02 pm Toronto (the owner)",
+  "done_when": "live and switched on, one letter of each kind went to a business that showed its address itself, an answer reached the right agent, and an unsubscribe stopped the next email.",
+  "reason": "migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; off until the owner approves a sample of each kind",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/features/outreach/check.test.ts"
  }
 ]

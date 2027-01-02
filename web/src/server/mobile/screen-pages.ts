@@ -132,6 +132,7 @@ export const SCREEN_PAGES: Record<string, () => Promise<PageModule>> = {
   "/admin/marketing/growth": () => import("@/app/admin/marketing/growth/page"),
   "/admin/marketing/listings": () => import("@/app/admin/marketing/listings/page"),
   "/admin/marketing/marketplace": () => import("@/app/admin/marketing/marketplace/page"),
+  "/admin/marketing/outreach": () => import("@/app/admin/marketing/outreach/page"),
   "/admin/marketing/owner-pipeline": () => import("@/app/admin/marketing/owner-pipeline/page"),
   "/admin/marketing/presence": () => import("@/app/admin/marketing/presence/page"),
   "/admin/marketing/promos": () => import("@/app/admin/marketing/promos/page"),

@@ -1660,6 +1660,14 @@ def build():
     ])
     g.tip('Changed pages are sent to IndexNow (Bing and the other engines that use it) by themselves. Google reads the sitemap: submit '
           'carmacars.ca/sitemap.xml once in Search Console.', label='Good to know')
+    g.task('Letters to the press and to businesses', f'{P("Marketing", "Outreach")}.')
+    g.steps([
+        f'{B("Kinds")} has four switches: newspapers and blogs, car rental companies, businesses that own cars, and body shops. Open a letter to read it as it goes out, then press {B("Switch on")} and choose how many a day.',
+        'The Growth agent finds the businesses. The website reads their own page and writes only when the page shows that address and does not refuse such email. Each gets one letter and at most one follow-up.',
+        f'{B("Who")} shows everyone on the list and what came of it. Press {B("Record")} when an article is out.',
+        f'{B("Words")} has the letters and the articles. Press {B("Edit")} to change one.',
+    ])
+    g.tip('A spam complaint, or more than 3 letters in 100 that come back, switches that kind off and makes a To do.', label='Good to know')
     g.task('Business listings, posts and links to us', f'{P("Marketing", "Web presence")}.')
     g.steps([
         f'{B("Listings")} shows every site that should carry our details: which are live, which need your account, and what the weekly check found. Open the site, do its steps, then press {B("Record")} with the address of the live page.',
