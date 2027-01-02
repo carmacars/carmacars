@@ -57,12 +57,12 @@ language sql immutable as $$
     when 'NU' then 'NU' when 'NUNAVUT' then 'NU' end
 $$;
 
--- where the licence in use was issued: a province (ON), a state (US-FL; US for the others), null for another country or when it was not read.
+-- where the licence in use was issued: a province (ON), a state (US-FL; US for the others), 'other' for another country, null when it was not read.
 -- The place printed with this number, else the one on the driver's record when the record has this number
 create function app.licence_place(p_driver uuid, p_num text) returns text
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select case when x.land = 'US' or x.land is null and upper(btrim(x.issuer)) = 'FLORIDA' then case when upper(btrim(x.issuer)) in ('FL', 'FLORIDA') then 'US-FL' else 'US' end
-              when coalesce(x.land, 'CA') = 'CA' then app.licence_issuer_province(x.issuer) end
+  select case when x.land = 'US' or x.land is null and upper(btrim(x.issuer)) in ('FL', 'FLORIDA') then case when upper(btrim(x.issuer)) in ('FL', 'FLORIDA') then 'US-FL' else 'US' end
+              when coalesce(x.land, 'CA') = 'CA' then coalesce(app.licence_issuer_province(x.issuer), 'other') else 'other' end
     from (select r.issuer, case when nullif(btrim(r.country), '') is null then null when upper(btrim(r.country)) in ('CA', 'CAN', 'CANADA') then 'CA'
                                 when regexp_replace(upper(r.country), '[^A-Z]', '', 'g') in ('US', 'USA', 'UNITEDSTATES', 'UNITEDSTATESOFAMERICA') then 'US' else 'OTHER' end as land
             from (select z.* from (select l.issuer, l.country, 1 as n, (l.source = 'barcode') as bar, l.created_at from licence_reads l
@@ -145,6 +145,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
   select case when c.result in ('valid', 'not_valid', 'interlock', 'not_found') and not c.counts then 'a person looks it up first'
               when c.result = 'unclear' then 'the answer was not clear'
               when p.place = any (app.licence_places_checked()) then 'no answer yet'
+              when p.place is null then 'we could not read where it was issued'
               else 'there is no check for the place that issued it yet' end
     from (select app.licence_number_in_use(p_booking, p_driver) as num) k
     cross join lateral (select app.licence_place(p_driver, k.num) as place) p
@@ -157,6 +158,11 @@ $o$, $n$'asked ' || app.fmt_at((app.licence_province_last(p_booking, p_driver)).
     v := v || jsonb_build_object('key', 'province', 'label', 'Not checked with the province', 'ok', null, 'detail', app.licence_province_unchecked(p_booking, p_driver));
 $n$);
 -- and it never stands in the way of an approval
+-- an older "valid" is not shown over a newer answer that is still being looked at
+select pg_temp.patch_fn('app.licence_checks(uuid, uuid)', $o$  if (app.licence_province_last(p_booking, p_driver)).id is not null then   -- 7948$o$,
+  $n$  if (app.licence_province_last(p_booking, p_driver)).id is not null   -- 7948
+     and (app.licence_province_why(p_booking, p_driver) is not null or not exists (select 1 from licence_province_checks c where c.driver_id = p_driver and not c.counts and c.result <> 'failed'
+           and c.licence_number = app.licence_number_in_use(p_booking, p_driver) and c.checked_at > (app.licence_province_last(p_booking, p_driver)).checked_at)) then$n$);
 select pg_temp.patch_fn('app.licence_all_pass(jsonb)', $o$(c ->> 'ok') is distinct from 'true'$o$, $n$(c ->> 'ok') is distinct from 'true' and not (c ->> 'key' = 'province' and c ->> 'ok' is null)$n$);
 select pg_temp.patch_fn('app.id_review_reasons(uuid, uuid, uuid, uuid)', $o$(x ->> 'ok') is distinct from 'true' loop$o$, $n$(x ->> 'ok') is distinct from 'true' and not (x ->> 'key' = 'province' and x ->> 'ok' is null) loop$n$);
 

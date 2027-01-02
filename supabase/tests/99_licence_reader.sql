@@ -866,7 +866,11 @@ select test.ok('REQ-1527: it says so in plain words and never stands in the way 
   and app.licence_all_pass('[{"key": "age", "ok": true}, {"key": "province", "ok": null}]') and not app.licence_all_pass('[{"key": "age", "ok": null}, {"key": "province", "ok": true}]') and not app.licence_all_pass('[{"key": "age", "ok": true}, {"key": "province", "ok": false}]'));
 update licence_reads set issuer = 'FL', country = 'USA' where booking_id = test.id('booking:LPD');
 select test.eq('REQ-1527: a Florida licence goes to Florida''s check', (select province from app.licence_province_due(100) where driver_id = test.id('driver:LPD')), 'US-FL');
-update licence_reads set issuer = 'NY' where booking_id = test.id('booking:LPD');
+update licence_reads set country = null where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: also when the photo gave no country', (select province from app.licence_province_due(100) where driver_id = test.id('driver:LPD')), 'US-FL');
+update licence_reads set issuer = null where booking_id = test.id('booking:LPD');
+select test.ok('REQ-1527: a place that was not read is said so', test.lic_line('LPD', 'LPD') like '%: we could not read where it was issued');
+update licence_reads set issuer = 'NY', country = 'USA' where booking_id = test.id('booking:LPD');
 select test.ok('REQ-1527: a state with no check is not sent anywhere', not exists (select 1 from app.licence_province_due(100) where driver_id = test.id('driver:LPD')));
 update licence_reads set issuer = 'ON', country = 'CAN' where booking_id = test.id('booking:LPD');
 -- a new photo is being read: wait for the other side
@@ -911,6 +915,9 @@ select test.lic_claim();
 select test.lic_answer('{"result": "not_valid"}');
 select test.eq('REQ-1527: a refusal by Verifik holds nothing while it is compared: one To do for a person, the licence stands',
   test.lic_row() || ' ' || test.lic_code('LPD') || ' ' || (app.licence_province_why(test.id('booking:LPD'), test.id('driver:LPD')) is null) || ' ' || test.lic_open('licence_province_confirm') || ' ' || test.lic_due('LPD'), 'not_valid/false none true 1 no');
+insert into licence_province_checks (driver_id, licence_number, result, source, checked_at) values (test.id('driver:LPD'), 'I12345678900505', 'valid', 'Verifik', now() - interval '9 days');
+select test.eq('REQ-1527: an older valid answer is not shown over a newer refusal a person still looks up', test.lic_line('LPD', 'LPD'), 'Not checked with the province, not a pass or a flag: a person looks it up first');
+delete from licence_province_checks where driver_id = test.id('driver:LPD') and result = 'valid';
 select test.ok('REQ-1527: the To do holds no licence number', not exists (select 1 from tasks where task_type = 'licence_province_confirm' and regexp_replace(title || detail, '[^A-Z0-9]', '', 'g') ~ '[A-Z][0-9]{14}'));
 -- the first booking ends: the To do moves to the driver's other booking, unpaid; a person closes it: not raised again; valid closes it
 create function test.lic_confirm() returns text language sql volatile as $$
