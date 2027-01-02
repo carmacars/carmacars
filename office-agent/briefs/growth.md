@@ -9,6 +9,7 @@ DAILY ROUND (Growth)
 4. Renter searches first (REQ-1512): when web_presence shows chatgpt or google with no renter searches in this week, do that engine first (Web presence check, "Renter searches") and skip steps 4b and 5 today. Renting a car is what earns; a week without it makes an Admin To do.
 4b. AI answers (REQ-1188): call ai_answers. When an engine below has no run in this week, do the AI answer check (last section) for the first of them: one engine a day.
 5. Web presence (REQ-1331, REQ-1334): only on a day with no AI answer check. Do the web presence check (last section).
+6. Reviews: of the rentals that came back in the last 3 days (list_bookings, then list_comms), was each renter asked for a Google review once? One that was not asked goes to customer service in one hand_back with the booking numbers. You do not ask the renter yourself, and nobody is left out because they were unhappy.
 Summary: one short report for the owners with the numbers.
 
 Vehicle photo work (Gemini studio, REQ-743, owner rules Dec 7)
