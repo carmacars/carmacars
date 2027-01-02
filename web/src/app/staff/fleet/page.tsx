@@ -78,7 +78,7 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
       {tab === 'jobs' && <>
       {wl && <WorkListsPanel w={wl} />}
       <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" bookPics={bookPics} />
-      <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" all={sp.missing === 'all'} />
+      <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" all={sp.missing === 'all'} sp={sp} />
       </>}
       {tab === 'people' && <>
       <h1 className="d3">Prep and onboarding</h1>
