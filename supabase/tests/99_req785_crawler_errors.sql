@@ -131,7 +131,7 @@ select test.eq('9 a skipped page change is transition, the Outlook link scanner 
 select test.eq('9b a #418 with translator hints is translation; with clean hints it stays a crash',
   concat_ws('|', app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div#goog-gt-tt] font=50 tel=2 rJ@x'),
             app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div next-route-announcer] font=0 tel=2 rJ@x')), 'translation|crash');
--- REQ-542 (XXXX): a page another script changed before it woke is foreign, in the words the site puts first (noise.ts BY_OTHERS); any other #418, or other error, stays a crash
+-- REQ-542 (8049): a page another script changed before it woke is foreign, in the words the site puts first (noise.ts BY_OTHERS); any other #418, or other error, stays a crash
 select test.eq('9f a page another script changed is foreign, our own mismatch is a crash',
   concat_ws('|', app.client_error_kind('Another script changed the page before it woke: Minified React error #418 at body: only on the server div[x]', 'hints html[lang] body[] foreign[] font=0 tel=2'),
             app.client_error_kind('Minified React error #418 at body: only on the server div[x]', 'hints html[lang] body[] foreign[] font=0 tel=2'),

@@ -5,7 +5,7 @@
 create or replace function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare v text := pg_get_functiondef(p_fn);
 begin
-  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception 'XXXX: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
+  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8049: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
   execute replace(v, p_old, p_new);
 end $$;
 
