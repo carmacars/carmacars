@@ -51,7 +51,7 @@ import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { askApp } from '../src/lib/platform/app-link.ts';
 import { cronEnabled, jobsForTick, tickStarts } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
-import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
+import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isFilesAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
 import { KeptRedirects, RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
 import { AiBotWatch, CrawlWatch, Rewarm, aiBot, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
@@ -155,8 +155,8 @@ async function inbound(req, res, head) {
   if (!jobToken) { req.resume(); return json(503, { ok: false }); }
   // the forwarder refuses a message above 1 MB; as text sent on, it can be up to three times that in bytes
   const from = head('x-envelope-from') ?? '', to = head('x-envelope-to') ?? '';
-  // REQ-977 (6463): receipts@ arrives streamed (up to 25 MB, the size signed instead of the body)
-  const streamed = head(STREAM_HEADER) === '1' && isReceiptsAddress(to);
+  // REQ-977 (6463), REQ-1552: receipts@ and tickets@ arrive streamed (up to 25 MB, the size signed instead of the body)
+  const streamed = head(STREAM_HEADER) === '1' && isFilesAddress(to);
   const cap = streamed ? MAX_RECEIPT_BYTES : MAX_INBOUND_BYTES * 3 + 4096;
   const chunks = []; let size = 0;
   for await (const c of req) { size += c.length; if (size > cap) { json(413, { ok: false }); req.destroy(); return; } chunks.push(c); }

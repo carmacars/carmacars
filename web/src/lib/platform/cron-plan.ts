@@ -50,6 +50,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.money, '/api/jobs/money-auto');
   // REQ-1554 (8004): our 407 ETR bill paid from the Airwallex wallet
   add(due.bills, '/api/jobs/bills');
+  // REQ-1552 (8034): tickets and notices that came by email or from a return, read
+  add(due.notices, '/api/jobs/notices');
   // REQ-1451 (7838): paid Protection Plans get their RentalCover policy, or a To do to buy it
   add(true, '/api/jobs/cover');
   // the retention purge once an hour on the second tick, the usage guard on the third

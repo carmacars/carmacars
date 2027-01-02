@@ -1,0 +1,9 @@
+# REQ-1552: a parking ticket or camera notice reads itself
+
+Off as shipped. When an Admin turns it on in Program settings, a ticket sent to tickets@in.carmacars.ca (PDF or photo), or photographed by the renter at the return, is stored, read within minutes and logged by the same checks as Read a notice. Only active staff and the senders an Admin lists are taken; anyone else gets no answer and nothing is kept. The same file or the same notice twice counts once. What was not read well, a plate that is not ours, or a ticket for another car than the one returned is a To do for Finance.
+
+## Guides
+Admin, Tolls and tickets; Staff, Finance; Renter, The return and your deposit.
+
+## For Admin
+- New in Program settings, off until you turn it on: tickets sent to tickets@in.carmacars.ca, or photographed at the return, read themselves

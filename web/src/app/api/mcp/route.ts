@@ -21,9 +21,8 @@ import { signConnectorFiles } from '@/server/connector-files';
 import { sendForSigning } from '@/server/company-documents';
 import { COMPANY_DOC_CONNECTOR_MAX_BYTES } from '@/features/company-documents/model';
 import { isPdf } from '@/lib/file-sniff';
-import { NOTICE_MAX_BYTES, csvSave, csvSetup, noticeFileKind, textSave, type TollSave } from '@/features/tolls/read-file';
-import { pickProfile, readText, type Profile } from '@/features/tolls/parse';
-import { pdfLines } from '@/features/tolls/pdf-lines';
+import { NOTICE_MAX_BYTES, noticeFileKind, type TollSave } from '@/features/tolls/read-file';
+import { readNoticeText, type NoticeContext } from '@/server/notice-read';
 import { sha256Hex as bytesSha } from '@/server/links';
 
 // The CarmaCars MCP server (release 28, B3; migration 0562): Claude's connector for the owners. Streamable HTTP
@@ -261,22 +260,9 @@ async function tollFile(hash: string, args: Record<string, unknown> | undefined,
   const kind = noticeFileKind(bytes, name);
   if (!kind) return { ok: false, status: 400, error: 'That file is not a PDF, JPEG, PNG or CSV (a CSV needs a .csv file_name)' };
   if (bytes.length > NOTICE_MAX_BYTES) return { ok: false, status: 400, error: 'The file must be under 15 MB' };
-  const ctx = await rpc('server_api_toll_file_context' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? '') } as never, SR) as unknown as { profiles: Profile[]; plates: string[]; transponders: string[]; settings: { max_pages: number } };
+  const ctx = await rpc('server_api_toll_file_context' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? '') } as never, SR) as unknown as NoticeContext;
   let save: TollSave | null = null;
-  try {
-    if (kind.kind === 'csv') save = csvSave(csvSetup(new TextDecoder().decode(bytes), ctx.profiles), ctx.plates);
-    else if (kind.kind === 'pdf') {
-      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-      const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, verbosity: 0 }).promise;
-      const t = await pdfLines(doc, ctx.settings.max_pages || 40);
-      if (t.chars >= 80) {
-        const profiles = ctx.profiles.filter((x) => x.source === 'pdf_text');
-        const profile = pickProfile(t.lines.map((l) => l.text).join('\n'), profiles);
-        const r = readText(t.lines, profile, { plates: ctx.plates, transponders: ctx.transponders });
-        if (r.lines.length) save = textSave(r, profile, t.pages);
-      }
-    }
-  } catch (e) { save = { method: 'manual', kind: 'toll_invoice', problems: [`Not read by itself: ${e instanceof Error ? e.message : 'unreadable'}`], lines: [] }; }
+  try { save = await readNoticeText(bytes, kind, ctx); } catch (e) { save = { method: 'manual', kind: 'toll_invoice', problems: [`Not read by itself: ${e instanceof Error ? e.message : 'unreadable'}`], lines: [] }; }
   save ??= { method: 'manual', kind: 'toll_invoice', problems: ['Not read by itself (a scan, a photo, or no lines found): read it on the Read a notice screen'], lines: [] };
   const path = `tolls/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${kind.ext}`;
   const st = await storage();

@@ -1202,6 +1202,9 @@ def build():
         'Notices read lists every read with its status and counts.',
     ], shot=S('admin/20-tolls-read-desktop', 0, 0, 1440, 760, pins=[(1, 372, 313), (2, 520, 397), (3, 302, 451), (4, 372, 606)]))
 
+    g.tip('Tickets can read themselves: turn on "Read tickets sent to tickets@in.carmacars.ca and photographed at the return" in Program settings and list who may send besides staff. '
+          'A file is read within minutes and shows under Notices read. What was not read well, or a plate that is not ours, is a To do for Finance. Nobody gets an answer.')
+
     g.task('Check the lines and import')
     g.steps([
         f'The notice is on the left ({B("Zoom")}, {B("Open the file")}). The lines are on the right.',

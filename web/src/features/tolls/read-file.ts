@@ -1,4 +1,5 @@
 import { imageSniff, isPdf } from '../../lib/file-sniff.ts';
+import type { VisionRead } from './vision-schema.ts';
 import { autoMap, csvLines, headerRow, parseCsv, type Kind, type Profile, type ReadLine, type ReadResult, type Rules } from './parse.ts';
 
 // REQ-1230 (Dec 21 2026): one reading of a notice file for the two places that read one. The Read a notice screen (TollReader,
@@ -40,6 +41,15 @@ export function csvSave(c: CsvSetup, plates: string[]): TollSave {
   const r = csvLines(c.rows, c.map, { kind: c.kind, authority: c.operator, dateOrder: c.order, plates, amountUnit: c.profile?.amount_unit, header: c.header });
   if (!r.lines.length) throw new Error('No row with a date and a charge was found: check the columns.');
   return { method: 'csv', profile_id: c.profile?.id ?? null, authority: c.operator, kind: c.kind, problems: r.problems, hold: r.hold, lines: r.lines };
+}
+
+/** The pages the vision model read as the read to save: each part of the heading from the first page that has it. No page
+ *  read: only the problems, and a person types the lines beside the notice. */
+export function visionSave(reads: VisionRead[], o: { kind: Kind; pages: number; model: string | null; neurons: number; problems: string[] }): TollSave {
+  if (!o.model) return { method: 'manual', kind: o.kind, problems: [...o.problems, 'Type the lines beside the notice'], lines: [] };
+  const first = <T,>(get: (r: VisionRead) => T | null): T | null => { for (const r of reads) { const v = get(r); if (v != null) return v; } return null; };
+  return { method: 'vision', kind: reads[0]?.kind ?? o.kind, authority: first((r) => r.authority), statement_number: first((r) => r.statement_number), account_number: first((r) => r.account_number),
+    due_on: first((r) => r.due_on), total_cents: first((r) => r.total_cents), page_count: o.pages, model: o.model, neurons: o.neurons, problems: o.problems, lines: reads.flatMap((r) => r.lines) };
 }
 
 /** A PDF's text read (readText) as the read to save. */
