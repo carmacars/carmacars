@@ -17553,7 +17553,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Jan 1 2027 22:01 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR5gdLYZ3b9pKE7LyDpwAbxG)
 - Owner: "Stop referring to available cars as free. That could get us in some issues. Make sure you just refer to them as available."
 - Rule: a car, a date or a time with nothing booked on it is "available" everywhere we write or speak: agents, texts, emails, WhatsApp, calls, the website, the apps, staff and owner notices and To dos. "Free delivery", free days and other no-charge uses stay. A partner who writes "free" is still understood.
-- Proof: built, not live: supabase/migrations/8000_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md
+- Proof: built, not live: supabase/migrations/8001_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md
 - Test: web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)
 - Done when: live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8001')
