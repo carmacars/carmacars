@@ -14296,8 +14296,8 @@
   "status": "in progress",
   "asked": "Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)",
   "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
-  "reason": "waits for its migration, its tests and its release",
-  "test": ""
+  "reason": "built in 8025 on Jan 2 2027; waits for its release, then the live check",
+  "test": "supabase/tests/86_long_rentals_2.sql (REQ-1565)"
  },
  {
   "id": "REQ-1525",

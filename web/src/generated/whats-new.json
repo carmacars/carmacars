@@ -2332,6 +2332,7 @@
      "Car owners who email or send the form get up to four follow-ups, as owners.",
      "There are five agents now: customer service, sales, fleet, finance and growth. Fleet gives out the field jobs.",
      "Sales follows up every car owner who stops before signing. You get a To do only when five follow-ups brought nothing.",
+     "A renter with nothing signed for today gets the link by itself, and the agent follows up.",
      "To do: each part shows its first five lines; press Show more for the rest."
     ],
     "staff": [

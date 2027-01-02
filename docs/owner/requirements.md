@@ -17368,8 +17368,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: a car was on rent since Dec 14 with an agreement remade on Dec 30 that was never sent to its renter.
 - Rule: when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).
 - Done when: live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.
-- Proof: waits for its migration, its tests and its release
-- Test: GAP
+- Cause: a new version after a quiet change, or within a day of the last signing email, was never sent, also when nothing was signed for the days the car is out.
+- Proof: built in 8025 on Jan 2 2027; waits for its release, then the live check
+- Test: supabase/tests/86_long_rentals_2.sql (REQ-1565)
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress
