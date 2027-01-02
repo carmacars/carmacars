@@ -2673,10 +2673,10 @@
   "id": "REQ-270",
   "title": "Sourcing follow-up: every supplier message answered, every RFQ quote logged",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 12 (chat turn 4317, 4336, 4338 and 4347)",
   "done_when": "Each open request lists its quotes with EXW prices and a best-quote note sent to the owner, with no unanswered supplier message.",
-  "reason": "",
+  "reason": "every Made-in-China quote answered and logged on the Supplier Quote Desk, Dec 26. Open: Alibaba replies since Dec 4 and Made-in-China replies since Dec 26. Both sites were signed out on Jan 1, see REQ-1181",
   "test": ""
  },
  {
@@ -2996,7 +2996,7 @@
   "status": "in progress",
   "asked": "Nov 24 (chat turn 5920)",
   "done_when": "the Quote Desk shows current quotes after the Made-in-China account is back.",
-  "reason": "Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)",
+  "reason": "Dec 26: rebuilt as an order list, see REQ-1181. Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since De...",
   "test": ""
  },
  {
@@ -3313,10 +3313,10 @@
   "id": "REQ-334",
   "title": "Recover the tracker supplier from Made-in-China",
   "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 21 (chat turn 5805; date inferred)",
   "done_when": "the tracker supplier's company and contact are written in the tracker plan (REQ-075, REQ-080) without waiting for the appeal.",
-  "reason": "",
+  "reason": "the account is back; the inbox was read Dec 26. Tracker suppliers there: Shenzhen Vioneer Telematics (vioneergroup.com, model VG02G, USD 19 FOB; the full feature list needs a custom build with a USD 7,500 development fee) and Huizhou Great-Will Industrial (greatwilliot.com, US...",
   "test": ""
  },
  {
@@ -8023,10 +8023,10 @@
   "id": "REQ-836",
   "title": "Site AI on a paid API instead of the server's own model (Dec 7 2026)",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 01:24 UTC; 01:46 \"the photos should be happening through the AI model subscription on my laptop\"; 01:54 \"if we already have that plan then ya just do that\" and \"and get rid of the local model\"; earlier \"It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the hosting $5 a month workers plan\"",
   "done_when": "an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider hosted AI), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.",
-  "reason": "web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step Dec 24: the key is set and hosted AI answered text...",
+  "reason": "",
   "test": "web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)"
  },
  {
@@ -11005,8 +11005,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (the owner)",
-  "done_when": "Desk current, comparison posted, decision card answered.",
-  "reason": "docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for the owner. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)",
+  "done_when": "Desk current with an order list and totals, every supplier on both sites answered, one shipper chosen with a written quote.",
+  "reason": "docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba ...",
   "test": ""
  },
  {

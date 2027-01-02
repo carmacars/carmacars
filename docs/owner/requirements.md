@@ -3407,8 +3407,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and coalesce(b.owner_revenue_excluded, false))
 
 ### REQ-270 Sourcing follow-up: every supplier message answered, every RFQ quote logged
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: every Made-in-China quote answered and logged on the Supplier Quote Desk, Dec 26. Open: Alibaba replies since Dec 4 and Made-in-China replies since Dec 26. Both sites were signed out on Jan 1, see REQ-1181
 - Test: GAP
 - Asked: Nov 12 (chat turn 4317, 4336, 4338 and 4347)
 - Owner: "u also didnt follow up on the duns check, do the alibaba/madeinchina shit, or the seo shit, or the photos shit or the owner payouts shit | You were already working on the Alibaba and made in China quotes do you have more quotes for me that you can source from those websites from your RFQ's? | This is literally still open. I don't understand how you forgot about Alibaba and Made in China | Load made in China wtf."
@@ -3816,7 +3816,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-302 Quote Desk shows current quotes
 - Status: in progress
-- Proof: Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)
+- Proof: Dec 26: rebuilt as an order list, see REQ-1181. Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)
 - Test: GAP
 - Asked: Nov 24 (chat turn 5920)
 - Owner: "U need to get me back on made in China asap and update the quote desk and also the rental desk"
@@ -4212,8 +4212,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/forms/AuthForms.tsx has "sms_ok"
 
 ### REQ-334 Recover the tracker supplier from Made-in-China
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: the account is back; the inbox was read Dec 26. Tracker suppliers there: Shenzhen Vioneer Telematics (vioneergroup.com, model VG02G, USD 19 FOB; the full feature list needs a custom build with a USD 7,500 development fee) and Huizhou Great-Will Industrial (greatwilliot.com, USD 30 FOB; no remote door lock or door and hood alarm). Neither meets every must-have feature. Open: the supplier the owner found to match everything (told Great-Will "yes multiple" on Sep 28) is not in this inbox; look in the Alibaba messages once signed in
 - Test: GAP
 - Asked: Nov 21 (chat turn 5805; date inferred)
 - Owner: "That made in China tab is extremely important because that's where the tracker supplier was. U need to make sure I get back in there"
@@ -6390,7 +6390,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 
 ### REQ-503 Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots
 - Status: in progress
-- Proof: Dec 22 (owner: "applicants that pass the AI interview for sales should be hired automatically"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; supabase/tests/99_r35k_rates_location.sql checks who is and is not hired. The deploy hires nobody: older passes wait for a person. Live Dec 22 22:10Z (train4z47): the switch reads on, no applicant was hired by the deploy, no site errors in the hour. Open: the first real automatic hire. The text AI that scores the interviews is off since about Dec 21 (Cloudflare Free plan, the owner's click in docs/owner/laptop.md item 1), so no new pass can be scored until then. Earlier: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
+- Proof: Dec 22 (owner: "applicants that pass the AI interview for sales should be hired automatically"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; supabase/tests/99_r35k_rates_location.sql checks who is and is not hired. The deploy hires nobody: older passes wait for a person. Live Dec 22 22:10Z (train4z47): the switch reads on, no applicant was hired by the deploy, no site errors in the hour. Jan 1 2027: the switch still reads on, pass mark 80. Jan 2: the scoring model answers again (REQ-836) and no finished interview waits for a score. Open: the first real automatic hire, which needs a Sales applicant to finish an interview and reach the mark. Earlier: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
 - Test: supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql
 - Asked: Nov 8 (chat turns 3541, 3589; dates inferred)
 - Owner: "everyone that applies for sales that scores high enough should be auto hired, for both in person and for va. make sure ai interviews work for every single role." (3541)
@@ -6402,6 +6402,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hire_auto_mark')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_call_slots')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'job_applications' and column_name = 'referred_role_id')
+- Live check: sql select not exists (select 1 from ai_interviews where state = 'submitted' and purged_at is null and submitted_at < now() - interval '7 hours')
 - Live check: sql select coalesce((select hiring_auto_hire_sales from program_settings order by effective_from desc limit 1), false)
 
 - Decision (Dec 12, coordinator, later rule wins): the Sales one-step hire of this item is superseded by REQ-674 (Dec 2): every passer of the AI interview, Sales included, books the Wednesday live call. hiring_auto_hire_sales stays off. SUPERSEDED Dec 22 by the owner ("applicants that pass the AI interview for sales should be hired automatically"): it is on. The rest of this item (AI interview for every role, Field 10 minute slots, Sales referral) is built.
@@ -6728,7 +6729,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-526 Alibaba and Made-in-China email notifications are off
 - Status: not started
-- Proof: none yet
+- Proof: none yet. Jan 1: both sites are signed out; the switches are set right after the owner signs in
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turn 3796
 - Owner: "Please turn off email notifications for Alibaba and maid in China because I'm getting spammed"
@@ -6738,7 +6739,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-527 Quote replies: delayed, no samples, ready to pay, every 30 minutes
 - Status: not started
-- Proof: none yet
+- Proof: none yet. Jan 1: both sites are signed out; the reply round runs right after the owner signs in
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turns 3800, 3802, 3906, 3921
 - Owner: "Set up a thing to reply to all of the people that submit quotes ... but give it several hours before you do those responses" | "Don't bother with samples we'll go straight to production. Tell them that we're ready to pay right away." | "Do another round of Alibaba and made in China responses every 30 minutes for today" | "If anyone is waiting on a quote, tell them that they will get it today and apologize for the delay"
@@ -10161,8 +10162,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from agreement_signoff_evidence e where nullif(e.evidence_sha256, '') is null or nullif(e.note, '') is null)
 
 ## REQ-836 Site AI on a paid API instead of the server's own model (Dec 7 2026)
-- Status: in progress
-- Proof: web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step Dec 24: the key is set and Workers AI answered text and speech live until the paid plan lapsed about Dec 21 (REQ-164). The free plan refuses the text model (HTTP 403, vps-ops ai-check run 51233959814); the image model and speech answer. Built: the image model answers text while the text model is refused, never an interview score (docs/owner/ai-provider.md). The local model containers are gone: none in the server's container list on Dec 23 (vps-ops db-load run 51215960019); each deploy log now says so. Left: after the release, one ai-check run with the stand-in answering; interview scores need Workers Paid (docs/owner/laptop.md, item 1).
+- Status: done
+- Proof: web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step Dec 24: the key is set and Workers AI answered text and speech live until the paid plan lapsed about Dec 21 (REQ-164). The free plan refuses the text model (HTTP 403, vps-ops ai-check run 51233959814); the image model and speech answer. Built: the image model answers text while the text model is refused, never an interview score (docs/owner/ai-provider.md). The local model containers are gone: none in the server's container list on Dec 23 (vps-ops db-load run 51215960019); each deploy log now says so. Jan 2 2027 (vps-ops ai-check run 53233751076): the text model answers again (HTTP 200; it refused on Dec 23), the stand-in and the image model answer too, and the week's record shows text, photo reads and speech answered by the API.
 - Test: web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)
 - Asked: Dec 7 2026 01:24 UTC; 01:46 "the photos should be happening through the gemini subscription on my laptop"; 01:54 "if we already have that plan then ya just do that" and "and get rid of the local model"; earlier "It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the Cloudflare $5 a month workers plan"
 - Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
@@ -10172,7 +10173,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'ai_served' and column_name = 'usd')
 - Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')
-- Live check: owner only for interview scores: Cloudflare dashboard > Workers plans > Workers Paid (docs/owner/laptop.md, item 1)
 
 ### REQ-837 staff_onboarding_status hides test staff
 - Status: done
@@ -13624,11 +13624,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: in progress
-- Proof: docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for the owner. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)
+- Proof: docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba replies since Dec 4 (waits on the owner typing his password) and the written shipping quote (asked from USENT Express Dec 26 with the owner's yes; its terms came Dec 28 and are in the comparison, its rates were in an attachment that cannot be opened, asked again Jan 1). Jan 1: Made-in-China is signed out too, so its replies since Dec 26 wait on the same sign-in
 - Asked: Dec 15 2026 08:08 UTC (the owner)
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
+- Owner (Dec 26): "We also have to order all that stuff from China ASAP. So do another round of follow-ups on Made in China and Alibaba, and update the supplier request artifact and make that artifact easier to use and more visually appealing, and also find a freight forwarder / place to ship everything to and have it packaged together then ship it over all at once. I was thinking Kakobai, but I don't know if you know anything better, then let's go with that instead."
+- Owner (Dec 26): "you have my permission to go through with getting a quote from Kakabye or Usent or whatever."
+- Added rule (Dec 26): the Supplier Quote Desk opens on one order list with quantities, supplier and totals including shipping, duty and tax; one company in China receives every carton and ships once. Ordering and paying stay with the owner.
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Done when: Desk current, comparison posted, decision card answered.
+- Done when: Desk current with an order list and totals, every supplier on both sites answered, one shipper chosen with a written quote.
 - Live check: owner answer the decision card that compares forwarders (Desk current, comparison posted)
 
 ### REQ-1182 Submit and index on Brave, Bing and other engines and AI sources
@@ -15254,7 +15257,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 16. Dec 24 2026 20:14 UTC (the owner): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: quotes from email and PDF are compared side by side.
-- Proof: supabase/migrations/7555_req1340_supplier_quotes.sql (suppliers, sourcing_items, supplier_quotes); web/src/app/admin/supplier-quotes/page.tsx; web/src/features/sourcing/{quote.ts,SupplierQuoteForm.tsx,SupplierQuotes.tsx}; connector tools in web/src/features/api-access/tools.ts; app form apps/carmacars-native/src/ui/clients/claims/SupplierQuoteForm.tsx. Live Dec 25 2026 (release 4z99): live check passes and the Admin page opens. Dec 25 2026: 12 products and 24 quotes (two low prices each, not confirmed) are loaded with the connector. Open: the other quotes, the supplier replies since Dec 4, and no supplier has been asked about Alipay or cards.
+- Proof: supabase/migrations/7555_req1340_supplier_quotes.sql (suppliers, sourcing_items, supplier_quotes); web/src/app/admin/supplier-quotes/page.tsx; web/src/features/sourcing/{quote.ts,SupplierQuoteForm.tsx,SupplierQuotes.tsx}; connector tools in web/src/features/api-access/tools.ts; app form apps/carmacars-native/src/ui/clients/claims/SupplierQuoteForm.tsx. Live Dec 25 2026 (release 4z99): live check passes and the Admin page opens. Dec 25 2026: 12 products and 24 quotes (two low prices each, not confirmed) are loaded with the connector. Open (Jan 1: both supplier sites are signed out): the other quotes, the supplier replies since Dec 4, and no supplier has been asked about Alipay or cards.
 - Test: supabase/tests/99_r50h2_expense_receipts.sql (REQ-1340 section); web/src/features/expenses/receipt-read.test.ts; web/src/features/api-access/tools.test.ts
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7555')
 - Done when: each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.
