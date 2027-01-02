@@ -53,7 +53,7 @@ let status = { state: 'starting' };
 const setStatus = async (s) => {
   status = { ...s, at: new Date().toISOString() };
   await writeFile(join(STATE, 'status.json'), JSON.stringify(status) + '\n').catch(() => {});
-  log('status', s.state, s.code ? '(code shown in status.json)' : '');
+  log('status', s.state, s.code ? '(code shown in status.json)' : s.note ?? '');
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PAIR_FILE = join(STATE, 'pair-phone');
