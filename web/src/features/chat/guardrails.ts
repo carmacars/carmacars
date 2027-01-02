@@ -120,7 +120,8 @@ export function tidy(text: string): string {
 
 /** Checks one assistant reply. A refused reply is never shown; the caller replaces it. */
 /** REQ-1550: the chat's own answer never says "free", and is reworded where that is safe so nobody waits for a person. */
-const noFree = (t: string) => t.replace(/\bfeel free to\b/gi, 'please').replace(/\b(?:for free|free of charge)\b/gi, 'at no charge')
+const noFree = (t: string) => t.replace(/\b(F|f)eel free to\b/g, (_, f) => (f === 'F' ? 'Please' : 'please')).replace(/\bfree (mileage|kilometres|km)\b/gi, 'included $1')
+  .replace(/\btolls are free\b/gi, 'tolls are at no charge').replace(/\bfree (rental )?(days?)\b/gi, '$1$2 at no charge').replace(/\b(?:for free|free of charge)\b/gi, 'at no charge')
   .replace(/\bfree (delivery|cancell?ation|pick ?up|parking)\b/gi, '$1 at no charge')
   .replace(/\b(delivery|cancell?ation|cancell?ing|pick ?up|parking)( (?:is|are|stays))( always| also)? free\b/gi, '$1$2$3 at no charge').replace(/\btoll-free\b/gi, 'no-charge');
 

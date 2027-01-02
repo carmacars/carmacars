@@ -873,6 +873,6 @@ test('REQ-1148: every file the runner needs is copied to the server and into its
     if (!f.endsWith('.mjs')) continue;
     for (const m of at(`./${f}`).matchAll(/(?:from |import\()'\.\/([\w.-]+)'|new URL\('\.\/([\w.-]+)'|join\(HERE, '([\w-]+\.[\w.-]+)'\)/g)) todo.push(m[1] ?? m[2] ?? m[3]);
   }
-  assert.ok(seen.has('free-words.mjs') && seen.has('roles.json') && seen.has('review.mjs'), 'the list is really read');
+  assert.ok(seen.has('plain-words.mjs') && seen.has('roles.json') && seen.has('review.mjs'), 'the list is really read');
   assert.match(sh, /does NOT stay up/, 'the deploy says so when the runner stops again');
 });
