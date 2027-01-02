@@ -308,6 +308,7 @@ select pg_temp.strain('db_pool_busy', now());
 select test.eq('REQ-561 told at the first check, with the fix already asked for, and it opens the incident',
   (select string_agg(format('%s|%s|%s', e.code, e.payload ->> 'alert_title', (e.payload ->> 'path_admin' = '/admin/self-healing#incident-' || i.number) and i.attempts = 1), ';')
      from app_events e join heal_incidents i on i.id = e.entity_id where e.payload ->> 'rule' = 'server_strain'), 'staff_alert_urgent|The database is almost full|t');
+select app.process_events(100000);
 select test.ok('REQ-561 an Admin has it in the app', exists (select 1 from notifications n join app_events e on e.id = n.event_id where e.payload ->> 'rule' = 'server_strain' and app.user_is_admin(n.user_id)));
 select pg_temp.strain('db_pool_timeouts', now() + interval '1 minute');
 select test.eq('REQ-561 the same trouble under its other name is not told again', (select count(*) from app_events where payload ->> 'rule' = 'server_strain'), 1::bigint);
@@ -315,6 +316,8 @@ select pg_temp.strain(null, now() + interval '2 minutes');
 select pg_temp.strain('crawler_slow', now() + interval '3 minutes');
 select test.eq('REQ-561 another server problem is not this alert', (select count(*) from app_events where payload ->> 'rule' = 'server_strain'), 1::bigint);
 select pg_temp.strain(null, now() + interval '4 minutes');
+update push_outbox set status = 'skipped', last_error = 'test: self-healing suite'
+ where status = 'queued' and notification_id in (select n.id from notifications n where n.entity_id in (select id from heal_incidents));
 
 -- REQ-1201 (7219): Leads not followed up counts leads a person sent, not the site's own notices. Fixtures "lf".
 insert into leads (kind, name, email, source, status, created_at) values
