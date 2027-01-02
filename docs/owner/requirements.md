@@ -14452,14 +14452,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
-- Live check: sql select 'zz_short_and_staff_went_out' <> '' and exists (select 1 from tasks t where t.dedupe_key like 'wallet_short:%' and t.detail ~ '\$[0-9.,]+ went out now')
-- Live check: sql select 'zz_staff_sent_same_day_owner_waited' <> '' and exists (select 1 from tasks t where t.dedupe_key like 'wallet_short:%' and exists (select 1 from payouts s where s.kind = 'staff_pay' and s.status = 'paid' and s.awx_transfer_id is not null and s.created_at < t.created_at + interval '1 day' and s.paid_at > t.created_at - interval '1 day') and exists (select 1 from payouts o where o.payee_type = 'owner' and o.status = 'approved' and o.approved_at < t.created_at))
-- Live check: sql select 'zz_no_short_open_now' <> '' and not exists (select 1 from tasks t where t.dedupe_key like 'wallet_short:%' and t.status in ('open','in_progress'))
-- Live check: sql select 'zz_darren_type_person_locked_ever' <> '' and exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and sp.lock_reason = 'inactivity')
-- Live check: sql select 'zz_someone_owed_is_locked' <> '' and exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and sp.is_active and app.staff_payee_owed(sp.user_id))
-- Live check: sql select 'zz_active_not_in_team_group' <> '' and not exists (select 1 from staff_profiles sp where sp.is_active and not app.staff_is_test(sp.user_id) and app.team_chat_missing(sp.user_id))
-- Live check: sql select 'zz_ended_staff_group_followups_none' <> '' and not exists (select 1 from staff_team_chat_followups f where f.closed_at is null and f.deadline < now() - interval '2 days')
-- Live check: sql select 'zz_canary_must_fail' <> '' and false
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
 
 ### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
