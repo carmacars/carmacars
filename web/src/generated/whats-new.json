@@ -2291,6 +2291,7 @@
      "\"Cancel by CarmaCars\" works again, and a booking cancelled after its refund was sent no longer asks for the same refund twice.",
      "A late car with an agreed return time can be offered for the days after it.",
      "A renter whose two accounts were joined can get offers again.",
+     "An agent's question you have not opened in the app comes to your WhatsApp. Send back the number of your answer.",
      "The seven agents have names: Layla, Yusuf, Gary, Jonah, Sarah, Winston and Diego. Change one in Settings, Agent desk, then tick Customers see this name.",
      "An agent that needs a decision now asks you one short question with its advice. Tap an answer and the agent finishes the job."
     ],
@@ -2321,9 +2322,16 @@
    "summary": "What went live on January 2, 2027.",
    "sections": {
     "admins": [
+     "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
+    ],
+    "staff": [
+     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price."
+    ],
+    "renters": [
+     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
     ]
    }
   }

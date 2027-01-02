@@ -524,6 +524,19 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['agent_lessons']['Row']>;
         Relationships: [];
       };
+      agent_question_whatsapp: {
+        Row: {
+          question_id: string;
+          phone: string;
+          user_id: string | null;
+          first_no: number | null;
+          slots: number;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_question_whatsapp']['Row'], 'user_id' | 'first_no' | 'slots' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['agent_question_whatsapp']['Row']>;
+        Relationships: [];
+      };
       agent_questions: {
         Row: {
           id: string;
@@ -19310,6 +19323,7 @@ export type Database = {
       server_agent_partner_hold: { Args: { p_hash: string; p_tool: string; p_args: Json }; Returns: string };
       server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
       server_agent_question_answer: { Args: { p_user: string; p_id: string; p_key?: string; p_text?: string; p_via?: string }; Returns: Json };
+      server_agent_question_reply: { Args: { p_phone: string; p_text: string }; Returns: Json };
       server_agent_questions: { Args: { p_user: string }; Returns: Json };
       server_agent_review: { Args: { p_admin: string; p?: Json }; Returns: Json };
       server_agent_set_name: { Args: { p_admin: string; p_role: string; p_name: string; p_shown?: boolean }; Returns: Json };

@@ -13705,8 +13705,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
-  "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
+  "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql and migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)",
   "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql"
  },
  {
@@ -14466,8 +14466,8 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 8:35 pm Toronto (the owner, project chat)",
   "done_when": "live and connected, a renter, a lead, an owner and a staff member each have a WhatsApp conversation with an agent, one started by us reaches somebody who did not write that day, and no message gets two answers.",
-  "reason": "migrations/8006_req1555_whatsapp_for_every_agent.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)",
-  "test": "supabase/tests/99_booking_moments.sql (REQ-1555), web/src/features/phone/phone.test.ts"
+  "reason": "migrations/8006_req1555_whatsapp_for_every_agent.sql, migrations/8024_req1555_agents_ask_on_whatsapp.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens ...",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1555), supabase/tests/99_req556_manager_invite_door.sql (8024), web/src/features/phone/phone.test.ts"
  },
  {
   "id": "REQ-1536",

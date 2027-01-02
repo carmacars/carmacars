@@ -16641,18 +16641,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
 - Owner's choice (Dec 29 2026): "obviously don't charge delivery again".
-- Rule: the delivery and pickup fees are left out of the price of an added day (built with REQ-1518).
-- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql (app.booking_day_price)
-- Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
-- Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
-- Owner (Dec 29 2026 23:28 UTC, the answer): "obviously don't charge delivery again"
 - Decided: an extension never includes the delivery fee. The short-notice fee stays (the owner did not mention it). CC-10879 was priced by hand this way.
-- Asked: Dec 28 2026 00:04 UTC (the owner: "you at least document these issues for the future")
-- What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
-- Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
-- Done when: the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.
+- Rule: what happens once is left out of the price of an added day: the delivery and pickup fees (7925, built with REQ-1518), extras priced per trip or by the hour, and a delivery, pickup or drop-off typed in as "Other charge" (8017). A typed charge stays in when it is rent (a rate adjustment), names a period (a day, a week) or is about delivery driving or a pickup truck.
+- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql and supabase/migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)
+- Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
+- Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8017')
 
 ### REQ-1475 Changes customers asked for about the AI and the site's wording (Dec 27 2026)
 - Status: in progress
@@ -17563,9 +17557,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Here: WhatsApp. Which agent has which channel, and the names, are the agents thread's own REQ.
 - Rule: groups go through the phone link of the server, private chats through Meta's official connection (REQ-1536). The link sends no automatic answers to customers. One message gets one answer, whichever of the two sees it.
 - Rule: an agent answers on WhatsApp whoever wrote there, and can choose WhatsApp for anybody we know or who wrote to us. Not delivered: it goes as a text. STOP, one agent per person and the limits are those of texts.
+- Owner (8:44 pm, REQ-1559): "the agents should just be contacting me or Jamal through either WhatsApp or through the app."
+- Rule: an agent's question is in the app first. Not opened after 10 minutes (5 when urgent), it goes to that person's WhatsApp with a number for each answer, never as a text, and the number sent back answers it. A sentence, "ok" or "stop" is never an answer, only the person who was asked can answer, and money out is never approved there.
 - Done when: live and connected, a renter, a lead, an owner and a staff member each have a WhatsApp conversation with an agent, one started by us reaches somebody who did not write that day, and no message gets two answers.
-- Proof: supabase/migrations/8006_req1555_whatsapp_for_every_agent.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)
-- Test: supabase/tests/99_booking_moments.sql (REQ-1555), web/src/features/phone/phone.test.ts
+- Proof: supabase/migrations/8006_req1555_whatsapp_for_every_agent.sql, supabase/migrations/8024_req1555_agents_ask_on_whatsapp.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)
+- Test: supabase/tests/99_booking_moments.sql (REQ-1555), supabase/tests/99_req556_manager_invite_door.sql (8024), web/src/features/phone/phone.test.ts
 
 ### REQ-1536 WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)
 - Status: in progress
