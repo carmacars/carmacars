@@ -185,6 +185,8 @@ const OPEN = ['requested', 'offered', 'tentative', 'pending_payment', 'confirmed
 const money = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const lastDay = (day, at) => { const local = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); return new Date(Date.parse(at) + Date.parse(day) - Date.parse(local)).toISOString(); };
 const UBER_WEEK = 40000, DRIVES = /\b(?:uber|lyft|door ?dash|skip ?the ?dishes|instacart|ride ?-?shar(?:e|ing)|delivery driv(?:er|ing)|hopp)\b/i;
+/** REQ-1401: what a sum is made of may be said only beside the sum that is asked for now: a total or a part already paid is never the debt. */
+const withParts = (body, { cents, made = [] }) => new Set([...cents, ...made.filter((m) => amountsIn(body).some((c) => m.open.includes(c))).flatMap((m) => m.parts)]);
 async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });
@@ -201,7 +203,7 @@ async function record(convo, opts) {
   const seen = new Set((th.items ?? []).filter((i) => i.channel === 'sms' || i.channel === 'call').map((i) => Date.parse(i.at)));
   const extraItems = phone.filter((i) => !seen.has(Date.parse(i.at))).map((i) => ({ at: i.at, dir: i.direction === 'in' ? 'in' : 'out', channel: i.kind === 'call' ? 'call' : 'sms', body: i.body ?? i.summary ?? 'Call', by: i.direction === 'in' ? null : i.sender ?? null }));
   if (extraItems.length) th.items = [...(th.items ?? []), ...extraItems].sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
-  const now = [], cents = new Set(), places = [], deposits = new Set(), open = [], due = [], percents = new Set(), out = [], ext = [], held = books.filter((x) => ['confirmed', 'on_rent'].includes(x.status)).map((x) => x.number);
+  const now = [], made = [], cents = new Set(), places = [], deposits = new Set(), open = [], due = [], percents = new Set(), out = [], ext = [], held = books.filter((x) => ['confirmed', 'on_rent'].includes(x.status)).map((x) => x.number);
   let holds = false;
   const lastIn = (th.items ?? []).filter((i) => i.dir === 'in' && i.body).slice(-3).map((i) => i.body).join(' ');
   for (const b of books.filter((x) => OPEN.includes(x.status)).slice(0, 4)) {
@@ -234,6 +236,7 @@ async function record(convo, opts) {
   for (const o of owes) {
     const all = (o.rental_cents ?? 0) + (o.later_cents ?? 0);
     for (const c of [o.rental_cents, o.later_cents, all, o.one_link_at_most_cents, ...(o.open_link_cents ?? [])]) if (c > 0) cents.add(c);
+    made.push({ open: [o.rental_cents, o.later_cents, all], parts: amountsIn(`${o.rental_made_of ?? ''} ${o.later_made_of ?? ''}`) });
     for (const c of offered) if (c > 0 && c <= all) for (const x of [c, all - c]) cents.add(x);
     if (!open.some((b) => b.number === o.booking)) open.push({ number: o.booking, pickup_at: o.pickup_at, return_at: o.return_at });
     if (!due.some((d) => d.number === o.booking)) due.push({ number: o.booking, owed_cents: all, deposit_cents: 0 });
@@ -253,7 +256,7 @@ async function record(convo, opts) {
   const carOwner = th.context?.kind === 'owner' || /^owner_/.test(th.context?.lead_kind ?? '');
   // the owner dropped it, they say they paid, or a person looks at it: nobody asks
   const noDebt = !owes.length && (th.owes ?? []).length > 0;
-  return { noDebt, any: books.length > 0, carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items, Date.now(), { waits: out.length > 0 }), items: th.items, words: th.person_words ?? null, after: th.person_task_after === true, held, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
+  return { made, noDebt, any: books.length > 0, carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items, Date.now(), { waits: out.length > 0 }), items: th.items, words: th.person_words ?? null, after: th.person_task_after === true, held, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
 }
 /** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
  * whether it can). Returns why the words may not go, or null. */
@@ -282,7 +285,7 @@ function wrong(body, rec, state, { owner = false, text = true, sms = false } = {
   if (rec.noDebt && /\b(?:you (?:still )?owe|owing|outstanding|unpaid|overdue|past due|still (?:due|open|to pay)|remaining balance)\b/i.test(body)) return 'The record says that nobody asks this person for money now. Leave the money out.';
   return (owner ? null : (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body)) ?? (owner || urgent ? null : rec.turn) ?? (rec.carOwner ? rentalPitch(body, rec.asked) : null) ?? (urgent ? null : saidBefore(body, rec.items)) ?? emptyPromise(body, state.offered) ?? (state.promised ?? process.env.CARMA_PROMISED ? promisesAgain(body) : null) ?? (owner || rec.carOwner ? null : falseConfirmed(body, rec.held)) ?? (owner ? null : noContext(body, rec.fleet) ?? badSwitch(body, rec))
     ?? (owner ? null : carNotBack(body, rec.out)) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
-    ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext) ?? differs(body, { bookings: rec.bookings, cents: rec.cents, deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
+    ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext) ?? differs(body, { bookings: rec.bookings, cents: withParts(body, rec), deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
 }
 
 /** REQ-1276: the descriptions of all 203 tools were sent again at every step of a run (about 80,000 tokens) and were most of its cost. An agent

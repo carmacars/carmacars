@@ -70,7 +70,7 @@
       "record_ticket_check",
       "read_toll_notice",
       "etransfer_receipt_match", "sort_vendor_invoice",
-      "dispute_pack_prepare", "airwallex_dispute_submit",
+      "dispute_pack_prepare", "airwallex_dispute_submit", "set_partner_cost",
       "complete_todo",
       "update_claim", "reply_message", "send_text", "airwallex_payment_link"
     ]

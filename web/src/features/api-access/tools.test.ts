@@ -60,6 +60,8 @@ const SQL = BASELINE_SQL
   + readFileSync(new URL('../../../../supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1531 (7954): replace_driver
   + readFileSync(new URL('../../../../supabase/migrations/7954_req1531_replace_an_additional_driver.sql', import.meta.url), 'utf8')
+  // REQ-1486 (8026): set_partner_cost
+  + readFileSync(new URL('../../../../supabase/migrations/8026_req1486_partner_cost_and_what_a_sum_is_made_of.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
