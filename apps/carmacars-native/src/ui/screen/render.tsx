@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
-import { TOUCH, btn, color, font, radius, space, textSize, type } from '@/theme';
+import { TOUCH, btn, color, font, radius, space, textSize, type, tapRoom } from '@/theme';
 import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap, SegTabs } from '@/ui/kit';
 import { useLayout, useWindow } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
@@ -22,7 +22,7 @@ import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText, TSpan } from 'react-native-svg';
 import { sortItems, type SortValues } from '@/ui/clients/common/rules';
 import { useSortOf, type SortOf } from './sorts';
-import { rowLook, useButtonPlace, useOnDark } from './place';
+import { rowLook, useButtonPlace, useOnDark, isSecond } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey, withValue } from '@/logic/get-form';
 import { AnchorCtx, useAnchor } from './anchors';
@@ -158,7 +158,7 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
     const word = stays(said);
     const figure = said.length <= 16 && isFigure(e, scope.chain);
     const txt = <Text key={a ? undefined : key} style={[lone(r), a ? s.plain : null, scope.row && !word ? s.shrink : null]} {...(figure ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}><SentenceCtx.Provider value={sentence}><Inlines nodes={r} /></SentenceCtx.Provider></Text>;
-    return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} hitSlop={scope.tight ? 12 : undefined} style={[scope.tight ? s.tightLink : s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
+    return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} style={[scope.tight ? s.tightLink : s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
   };
   const flush = () => {
     if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(para([n], `c${out.length}-${i}`)); }); run = []; return; }
@@ -1172,6 +1172,8 @@ export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }
   if (place === 'row' || place === 'hero') return <Button label={label} {...rowLook(place, v === 'primary')} size="sm" flat onPress={onPress} disabled={disabled} />;
   // the kit's word button (.btn--link) stands level with the words around it, with no space of a box on its sides
   if (cls.includes('btn--link') && !dark) return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} textStyle={{ color: disabled ? color.muted : color.ink }} />;
+  if (place === 'card' && isSecond(v, cls)) return <Button label={label} variant="outline" flat size="sm" onPress={onPress} disabled={disabled}
+    style={[s.secondInCard, dark ? ON_DARK.outline : null]} textStyle={dark ? ON_DARK.text : undefined} />;
   if (place === 'card' && v !== 'danger') return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} textStyle={dark ? ON_DARK.text : undefined} />;
   // a page's own actions: the app's colours, not the site's (a white ghost button made for a dark panel vanished on grey);
   // on a black or red panel the outline and its words turn white, and a red button on a red panel turns white
@@ -1196,6 +1198,8 @@ function HostButton({ n, m, inRow, mid, even }: { mid?: boolean; n: SNode; m?: M
   // in a row of buttons the words get the room (three of the site's buttons fit one line at 375 px, as on the site)
   const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, inRow ? { paddingHorizontal: space.md } : null, even ? s.even : null, inRow && !even ? (f?.dates ? { alignSelf: 'flex-end' as const, marginBottom: space.md } : { alignSelf: mid ? 'center' as const : 'flex-start' as const }) : null];
   const textStyle: TextStyle = { ...(t.color ? { color: t.color } : {}), ...(typeof t.fontSize === 'number' ? { fontSize: t.fontSize } : {}) };
+  // the style guide's samples are shown as they are, whatever the place: nothing to press
+  if (n.t === 'el' && n.a?.['data-state'] === 'sample') return <Button label={label} variant={cls.includes('btn--quiet') ? 'ghost' : variantOf(cls)} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} disabled={n.a.disabled !== undefined} onPress={() => undefined} style={s.secondInCard} />;
   if (typeof href === 'string') return <ScreenButton label={label} cls={cls} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
   return <ScreenButton label={label} cls={cls} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
 }
@@ -1251,7 +1255,8 @@ export { Notice };
 
 const s = StyleSheet.create({
   anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
-  tightLink: { maxWidth: '100%', justifyContent: 'center' },
+  tightLink: { maxWidth: '100%', justifyContent: 'center', ...tapRoom(20) },
+  secondInCard: { alignSelf: 'flex-start', marginBottom: space.sm },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
   pill: { maxWidth: '100%', borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
   track: { height: 6, borderRadius: 3, minWidth: 80, overflow: 'hidden', backgroundColor: color.track },
@@ -1288,7 +1293,7 @@ const s = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28, marginBottom: 2 },
   rowTitle: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, color: color.ink },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hair, paddingVertical: 8 },
-  rowMore: { minHeight: 36, justifyContent: 'center', marginTop: 2 },
+  rowMore: { minHeight: TOUCH, justifyContent: 'center', marginTop: -2, marginBottom: -4 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tCell: { width: 150, paddingVertical: space.sm, paddingHorizontal: space.md },
   cell: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 4, alignItems: 'flex-start' },

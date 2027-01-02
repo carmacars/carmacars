@@ -239,9 +239,9 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const [reuseMsg, setReuseMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const showPreview = () => runReuse(async () => {
     setReuseMsg(null);
-    const x = (await fn('booking.fieldReuse', { job: jobId, preview: true })) as Raw & { booking_number?: string | null; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; shot: string; ok: boolean }>; left?: number };
+    const x = (await fn('booking.fieldReuse', { job: jobId, preview: true })) as Raw & { booking_number?: string | null; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; shot: string; ok: boolean; url?: string | null }>; left?: number };
     if (!x.ok || !x.items) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
-    setPrev({ items: x.items.map((m) => ({ i: m.i, ok: m.ok, label: shotName(m.shot) })), from: j.report_kind === 'return' ? 'this booking\'s check-in' : `the last check-out${x.booking_number ? ` (${x.booking_number})` : ''}`,
+    setPrev({ items: x.items.map((m) => ({ i: m.i, ok: m.ok, url: m.url, label: shotName(m.shot) })), from: j.report_kind === 'return' ? 'this booking\'s check-in' : `the last check-out${x.booking_number ? ` (${x.booking_number})` : ''}`,
       readings: `Odometer ${typeof x.odometer_km === 'number' ? `${x.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof x.fuel_pct === 'number' ? `${x.fuel_pct}%` : 'not recorded'}.${x.left ? ` ${x.left} shots would still be yours to take.` : ''}` });
   });
   const reuse = () => runReuse(async () => {

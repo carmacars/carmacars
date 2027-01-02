@@ -388,6 +388,8 @@
 .fd-home__acts .btn { min-height: 44px; padding-inline: 0.9rem; font-size: 0.95rem; }
 /* r27 consolidation: the Quo Call and Text buttons are the slab's own grid items, beside Open in maps */
 .fd-next__go .qb { display: contents; }
+/* the Text word was ink on the black head: unreadable. The renter's row below has Text */
+.fd-next__go .qb-btn--text { display: none; }
 
 /* release 42: the handover on one screen. Each part is a block with its tick; the bar at the bottom carries the one
    button and, until everything is in, a second one that goes to what is still needed */

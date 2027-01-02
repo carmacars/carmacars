@@ -78,7 +78,7 @@ export const PhoneTop: ClientComp<{ section?: boolean; day?: string; lead?: stri
         <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => setAt(i)} hitSlop={4} style={s.segB}><Text style={[s.segT, i === at && { color: color.ink }]}>{l}</Text></Pressable>))}</View> : null}
       {figures.length ? <FigureGrid items={all ? figures : figures.slice(0, 4)} open={ctx.open} /> : null}
       {rest.length ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={10} style={s.rest}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} style={s.rest}>
           <Text style={s.restT}>{all ? 'Fewer figures' : `${rest.length} more ${rest.length === 1 ? 'figure' : 'figures'}`}</Text>
           {!all && rest.some((f) => f.urgent) ? <View style={s.dot} /> : null}
           <View style={{ transform: [{ rotate: all ? '180deg' : '0deg' }] }}><Icon name="down" size={14} tint={GREY} /></View>
@@ -266,7 +266,7 @@ const s = StyleSheet.create({
   figN: { fontFamily: font.displayHeavy, fontSize: textSize.d3, lineHeight: 26, letterSpacing: -0.4, color: color.ink, fontVariant: ['tabular-nums'] },
   figHint: { fontFamily: font.semi, fontSize: textSize.xs, lineHeight: 17, color: GREY },
   figL: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: GREY },
-  rest: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', minHeight: 24 },
+  rest: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', minHeight: 44, marginVertical: -10 },
   restT: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 18, color: GREY },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.red },
   seg: { flexDirection: 'row', backgroundColor: color.hair, borderRadius: radius.md, padding: 2 },
