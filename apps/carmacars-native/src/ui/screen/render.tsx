@@ -961,10 +961,11 @@ function Details({ n }: { n: SNode }) {
   const kids = n.t === 'el' ? n.kids : [];
   const summary = kids.find((k) => k.t === 'el' && k.tag === 'summary');
   const rest = kids.filter((k) => k !== summary);
+  const dark = useOnDark();
   return (
     <View style={[s.details, boxStyle(classes(n)), { marginTop: 0, marginBottom: tail ? space.sm : 0 }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.summary}>
-        <Text style={[type.h3, { flex: 1, minWidth: 0 }]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
+        <Text style={[type.h3, { flex: 1, minWidth: 0 }, dark ? ON_DARK.text : null]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><KitIcon name="down" size={16} tint={color.onDark} /></View>
       </Pressable>
       {open ? <Nodes nodes={rest} /> : null}
