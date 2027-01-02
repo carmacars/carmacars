@@ -242,7 +242,7 @@ begin
   if v_act <> 'off' and p_aal is distinct from 'aal2' then raise exception 'Sign in with two-step sign-in first' using errcode = '42501'; end if;
   select * into m from bill_pay for update;
   if v_act = 'off' then
-    update bill_pay set on_since = null, set_by = p_by, set_at = now();
+    update bill_pay set on_since = null, set_by = p_by, set_at = now() where id;
   else
     select * into r from toll_notice_reads where id = (p ->> 'read')::uuid;
     if r.id is null or r.id is distinct from (app.bill_pay_newest()).id then raise exception 'Use the newest 407 statement on file' using errcode = '22023'; end if;
@@ -251,7 +251,7 @@ begin
       if length(v_account) < 6 then raise exception 'The newest 407 statement shows no account number' using errcode = '22023'; end if;
       update bill_pay set on_since = case when m.account_number = v_account then coalesce(m.on_since, now()) else now() end, set_by = p_by, set_at = now(), account_number = v_account,
         beneficiary_id = case when m.account_number = v_account then m.beneficiary_id end,
-        item_cap_cents = (p ->> 'item_cap_cents')::bigint, month_cap_cents = (p ->> 'month_cap_cents')::bigint;
+        item_cap_cents = (p ->> 'item_cap_cents')::bigint, month_cap_cents = (p ->> 'month_cap_cents')::bigint where id;
     else
       if m.on_since is null then raise exception 'Switch it on first' using errcode = '23514'; end if;
       if r.total_cents is distinct from (p ->> 'amount_cents')::bigint then raise exception 'The amount changed: open the page again' using errcode = '23514'; end if;
