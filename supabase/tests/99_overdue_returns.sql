@@ -960,7 +960,7 @@ select test.eq('by type: one step up keeps the type, a dearer car of another kin
   (select string_agg(app.car_type_keeps(jsonb_populate_record(null::bookings, jsonb_build_object('vehicle_id', gen_random_uuid(), 'request_details', jsonb_build_object('category', c))), test.ct_id('CTD'))::text, ',' order by c) from unnest(array['economy_sedan', 'suv']) c), 'true,false');
 update vehicle_class_links set class_code = 'suv' where vehicle_id = test.ct_id('CTD') and class_code = 'sedan';
 select test.throws('by type: an agent cannot move it to another kind', format('select app.adjust_booking(%L, %L, %L)', (test.ct_b('a')).id, test.id('or_cs'), jsonb_build_object('vehicle_id', test.ct_id('CTD'))), '%booked by type: Economy sedan%');
--- 8048: a car change by an agent or a person keeps the first price too, unless the person types one
+-- 8056: a car change by an agent or a person keeps the first price too, unless the person types one
 create function test.ct_to(p_by text, p_car text, p jsonb default '{}') returns text language plpgsql as $f$
 declare w bookings := test.ct_b('a'); b bookings; v text;
 begin
@@ -982,7 +982,7 @@ begin
 exception when raise_exception then return sqlerrm;
 end $f$;
 select test.eq('REQ-1515: a price typed before stays as well', (select string_agg(test.ct_typed(k), ',' order by k) from unnest(array['or_admin', 'or_cs']) k), 'got true/0/true/true,got true/0/true/true');
--- 8048 (REQ-1420): the ready offer replaces a request email that still waits; a request email after the offer is not sent
+-- 8056 (REQ-1420): the ready offer replaces a request email that still waits; a request email after the offer is not sent
 create function test.ct_mail(p_to text, p_code text) returns void language sql as $f$
   insert into notification_outbox (code, category, priority, audience, to_address, booking_id, entity, entity_id, payload, dedupe_key, status)
   values (p_code, 'transactional', 2, 'renter', p_to, (test.ct_b('a')).id, 'booking', (test.ct_b('a')).id, '{}', 'ct-mail:' || p_to || p_code, 'queued') $f$;
