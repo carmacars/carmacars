@@ -14270,6 +14270,36 @@
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)"
  },
  {
+  "id": "REQ-1559",
+  "title": "Agents ask the owner or the field person themselves (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 8:42 to 8:51 pm Toronto (project chat)",
+  "done_when": "live, a question of an agent rings the right person, an answer starts that agent at once and the customer gets the outcome, and no customer question reaches the owner in the project chat for a week.",
+  "reason": "built in 8011 and office-agent/agent.mjs on Jan 1 2027; waits for its release, then a real question",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (8011), office-agent/agent.test.mjs (REQ-1559)"
+ },
+ {
+  "id": "REQ-1564",
+  "title": "Five agents, each with one job that it finishes (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)",
+  "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1565",
+  "title": "A signing link goes out by itself, and is chased (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)",
+  "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
+  "reason": "",
+  "test": ""
+ },
+ {
   "id": "REQ-1525",
   "title": "A day count says the return time (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

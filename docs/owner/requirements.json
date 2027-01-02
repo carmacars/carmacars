@@ -23171,6 +23171,47 @@
     ]
   },
   {
+    "id": "REQ-1559",
+    "title": "Agents ask the owner or the field person themselves (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 8:42 to 8:51 pm Toronto (project chat)",
+    "owner_quote": null,
+    "rule": "money out is never approved with an answer. Its To do stays, and the question only opens it. An agent can't answer a question.",
+    "done_when": "live, a question of an agent rings the right person, an answer starts that agent at once and the customer gets the outcome, and no customer question reaches the owner in the project chat for a week.",
+    "proof": "built in 8011 and office-agent/agent.mjs on Jan 1 2027; waits for its release, then a real question",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (8011), office-agent/agent.test.mjs (REQ-1559)",
+    "live_checks": [
+      "sql select to_regclass('public.agent_questions') is not null and not exists (select 1 from agent_questions where money_task_id is not null and answer_key is not null)"
+    ]
+  },
+  {
+    "id": "REQ-1564",
+    "title": "Five agents, each with one job that it finishes (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)",
+    "owner_quote": null,
+    "rule": "customer service, sales, fleet, finance and growth. Work handed on is taken by the next agent in the same conversation; work that nobody takes raises a fault. Sales closes every car owner who stalls before signing. Customer service asks every renter for a review after the return, once, with one reminder: no reward, and nobody left out because they were unhappy. Leads of owners are REQ-1553.",
+    "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
+    "proof": "none yet",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1565",
+    "title": "A signing link goes out by itself, and is chased (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)",
+    "owner_quote": null,
+    "rule": "when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).",
+    "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
+    "proof": "none yet",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1525",
     "title": "A day count says the return time (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

@@ -756,6 +756,16 @@ test('REQ-1480: a text that message_thread leaves out still counts before the ne
   assert.match(r.error?.message ?? '', /Send nothing now/);
 });
 
+test('REQ-1559: a hand-back carries one question with answers to tap', () => {
+  const end = (ask, o = {}) => parseResult(`RESULT ${JSON.stringify({ result: 'hand_back', block: 'money_off', summary: 'x', ask, ...o })}`).ask;
+  assert.deepEqual(end({ for: 'owner', question: ' Old price for CC-1? ', about: 'One more week.', advice: 'Yes.', options: [{ label: 'Old price', recommended: true }, { label: '' }, 'x', { label: 'New price', note: '$20 more' }] }),
+    { for: 'owner', question: 'Old price for CC-1?', about: 'One more week.', advice: 'Yes.', options: [{ label: 'Old price', recommended: true }, { label: 'New price', note: '$20 more' }] });
+  assert.equal(end({ for: 'field', question: 'Is it back?' }).for, 'field');
+  assert.equal(end({ for: 'anybody', question: 'Is it back?' }).for, 'owner');
+  for (const bad of [undefined, 'a question', {}, { question: 7 }]) assert.equal(end(bad), undefined);
+  assert.equal(end({ question: 'Is it back?' }, { result: 'done' }), undefined, 'a finished job asks nothing');
+});
+
 test('REQ-1488: an agent asks an agent first, tires raise nobody, and money is asked with its reason', async () => {
   const end = (o) => parseResult(`RESULT ${JSON.stringify({ result: 'hand_back', ...o })}`);
   assert.equal(end({ block: 'tool_missing', summary: 'The renter wants an offer for a second day.' }).to, 'sales');

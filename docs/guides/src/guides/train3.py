@@ -81,6 +81,9 @@ def _agents(g, admin):
             f'Tick {B("Switched on")} and press {B("Save")}. The box stays disabled until the agent has passed its academy: the quiz of its role\'s path, up to 3 tries a section.',
             f'On the {B("Agent desk")} card open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
         ])
+        g.task('When an agent needs you')
+        g.para('An agent asks one short question, with what it advises and two or three answers. Tap one, or write your own. The agent then finishes the job and tells the customer. The first answer counts. '
+               f'Tap {B("I\'ll handle it")} to take it yourself: it goes on your To dos. The field person gets only questions about a car, a handover or a job. Money out is still approved in its own To do.')
         g.task('Activity')
         g.para(f'The {B("Activity")} tab lists everything the agents did, handed to a person or failed at, newest first. Filter by {B("Everything")}, {B("Did")}, {B("Handed to a person")} or {B("Failed")}, and by agent ({B("Every agent")}). {B("Details")} shows the values before and after.')
         g.steps([

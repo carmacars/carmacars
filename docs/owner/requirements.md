@@ -17335,6 +17335,43 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(distinct name) from agent_roles) = 7 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)
 
+### REQ-1559 Agents ask the owner or the field person themselves (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:42 to 8:51 pm Toronto (project chat)
+- Owner (8:44 pm): "From now on, you should stop asking me here about stuff that's related to customers, and you shouldn't even be getting involved anymore. Instead, the agents should just be contacting me or Jamal through either WhatsApp or through the app. It doesn't make sense for you to be wasting your usage on that stuff."
+- Owner (8:42 pm): "Whenever you're getting involved or I have to get involved, it means that the agents aren't doing their jobs efficiently. So make sure that we are improving the agents as much as possible so that me and you never have to get involved anymore."
+- Found: an agent that needed a person left a To do "An agent needs a person": a paragraph to work out, which rang nobody. Four of them waited on Jan 1.
+- Rule: the agent asks one short question with its advice and two or three answers to tap, plus "I'll handle it". An Admin answers about customers, prices, money and owners. The field person answers only about a car, a handover or a job, and a question with a price, money or an owner in it goes to an Admin. One question for one matter; the first answer counts. The answer goes straight back to that agent, which finishes the job. No answer from the field person in three hours: the Admins are asked as well. What was answered goes with later work on that booking for 30 days, so nobody is asked twice.
+- Rule: money out is never approved with an answer. Its To do stays, and the question only opens it. An agent can't answer a question.
+- The engine holds no brand, name or channel: the app, the website and WhatsApp (REQ-1555) call the same function. The full-screen page is REQ-1560.
+- Done when: live, a question of an agent rings the right person, an answer starts that agent at once and the customer gets the outcome, and no customer question reaches the owner in the project chat for a week.
+- Proof: built in 8011 and office-agent/agent.mjs on Jan 1 2027; waits for its release, then a real question
+- Live check: sql select to_regclass('public.agent_questions') is not null and not exists (select 1 from agent_questions where money_task_id is not null and answer_key is not null)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (8011), office-agent/agent.test.mjs (REQ-1559)
+
+### REQ-1564 Five agents, each with one job that it finishes (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)
+- Owner (9:02 pm): "Sales should be closing the sales and chasing leads and offers and making sure people get booked in and getting rebookings. Customer service is taking care of customers right after they pay, and like doing after sales help basically, and handing off people to sales and making sure that sales is always in communication with customers or potential customers. They all have their rules. If it was a team of humans, make sure that they're all have the rules and they're all executing the rules completely and they're talking to each other wherever relevant. These agents have to work together and should communicate with us in an appropriate manner."
+- Owner (9:02 pm): "And it should be making sure that the customer service agent is always trying to get reviews for us, like requesting reviews from staff."
+- Owner (group, 9:13 pm): "Fleet should be doing that not field agent. Get rid of the field agent and give all those tasks to fleet agent. Admin agent is unnecessary cuz each of the respective agents are able to do those things, not necessary to have that extra agent. Get rid of it but make sure each of the tasks it has are able to be completed by other agents."
+- Owner (group, 8:46 pm): "It was never closed. Make sure the sales agent closes it and all other owners and don't make me instruct that ever again."
+- Found: a car owner who was waiting for a step before Dec 25 2026 never got a reminder (owner_step_reminders_from); a stalled owner became an Admin To do, which no agent took; and the agents' instructions told them to send an unfinished owner application no message.
+- Rule: customer service, sales, fleet, finance and growth. Work handed on is taken by the next agent in the same conversation; work that nobody takes raises a fault. Sales closes every car owner who stalls before signing. Customer service asks every renter for a review after the return, once, with one reminder: no reward, and nobody left out because they were unhappy. Leads of owners are REQ-1553.
+- Done when: live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.
+- Proof: none yet
+- Test: GAP
+
+### REQ-1565 A signing link goes out by itself, and is chased (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)
+- Owner (Dec 31, standing): "I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a car was on rent since Dec 14 with an agreement remade on Dec 30 that was never sent to its renter.
+- Rule: when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).
+- Done when: live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.
+- Proof: none yet
+- Test: GAP
+
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)
