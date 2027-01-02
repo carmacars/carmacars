@@ -624,6 +624,18 @@ update partners set whatsapp_ask = false where business_name = 'H2W First';
 select test.mk_booking('H2F-WE', 'H2FM', 'h2f_r', test.h2fx(interval '310 days'), test.h2fx(interval '312 days'), 'requested');
 select test.eq('REQ-1532: no partner is asked before the renter was asked about coverage', (test.h2w_lead('H2F-WE')).state || ':' || test.h2w_todo('H2F-WE') || ':' || coalesce(test.h2w_posts('H2F-WE'), 'none'), 'coverage:1:none');
 update partners set whatsapp_ask = true where business_name = 'H2W First';
+-- 7998: WhatsApp unlinks the server: one To do, closed when it is linked again; the next time is a new one
+select public.server_wa_relay_linked(true), public.server_wa_relay_linked(false), public.server_wa_relay_linked(false);
+select test.eq('REQ-1532: WhatsApp unlinked the server: an Admin gets one To do', (select string_agg(queue || '/' || status, ',') from tasks where task_type = 'wa_unlinked'), 'admin/open');
+select public.server_wa_relay_linked(true), public.server_wa_relay_linked(false);
+select test.eq('REQ-1532: ...it closes when it is linked again, and the next time is a new one', (select string_agg(status::text, ',' order by status::text) from tasks where task_type = 'wa_unlinked'), 'done,open');
+insert into agent_wa_outbox (to_phone, body, ref, created_at) values ('+14165550100', 'Old news', 'h2f:old', now() - interval '1 hour'), ('+14165550100', 'New', 'h2f:new', now() + interval '1 minute');
+select public.server_wa_relay_linked(true);
+select test.eq('REQ-1532: a short break keeps the agents'' messages', (select count(*)::integer from agent_wa_outbox where ref = 'h2f:old' and failed_at is null), 1);
+select public.server_wa_relay_linked(true, now());
+select test.eq('REQ-1532: a new link ends the ones written before it', (select string_agg(ref, ',') from agent_wa_outbox where ref in ('h2f:old', 'h2f:new') and failed_at is null), 'h2f:new');
+delete from tasks where task_type = 'wa_unlinked';
+delete from agent_wa_outbox where ref in ('h2f:old', 'h2f:new');
 -- two renters, one car, the same days
 select test.mk_renter('h2w_r2');
 update renters set legal_name = 'May Benz', date_of_birth = '1990-01-01' where id = test.id('renter:h2w_r2');
@@ -797,6 +809,34 @@ set session_replication_role = replica;
 update bookings set notes = null, status = 'offered', created_at = '2027-02-02 12:00+00' where booking_number = 'H2F-A3';
 delete from messages where renter_id = test.id('renter:h2f_r71');
 set session_replication_role = origin;
+-- REQ-1500 (7995): eight wait at a time, and each group has a place
+create function test.h2f_turns(p_name text) returns bigint language sql as $f$ select count(*) from agent_escalations e join leads l on l.name like p_name and e.source_ref like 'chase:l:' || l.id || '@%' $f$;
+create function test.h2f_quiet(p_name text, p_n integer, p_at timestamptz) returns void language sql as $f$
+  insert into leads (kind, name, email, message, source, created_at) select 'contact', p_name || i, replace(p_name, ' ', '.') || i || '@gmail.example.test', 'Do you have a van?', 'website', p_at from generate_series(1, p_n) i;
+  insert into app_events (code, entity, payload, created_at) select 'sales_lead_reply', 'leads', jsonb_build_object('to', replace(p_name, ' ', '.') || i || '@gmail.example.test', 'answer', 'The van is free for $90 a day.', 'by', test.id('h2f_admin')), p_at + interval '1 hour' from generate_series(1, p_n) i; $f$;
+create function test.h2f_new_leads(p_name text, p_n integer, p_at timestamptz) returns void language sql as $f$
+  insert into leads (kind, name, email, message, source, created_at, consent_marketing, consent_text, consent_at)
+  select 'other', p_name || i, replace(p_name, ' ', '.') || i || '@gmail.example.test', 'Discount game: claimed 5% off', 'discount_game', p_at, true, 'Yes', now() from generate_series(1, p_n) i; $f$;
+create temp table h2f_place (n serial, got text);
+-- an unpaid offer of above and seven of twelve quiet customers fill the eight places; a lead comes in; the first place that is free is the lead's
+select test.h2f_quiet('h2f turnq ', 12, '2027-02-16 10:00 America/Toronto');
+select app.agent_chase('2027-02-19 12:00 America/Toronto');
+update agent_escalations set created_at = '2027-02-19 12:00 America/Toronto' where source_ref like 'chase:%';   -- made then
+insert into h2f_place (got) select test.h2f_turns('h2f turnq %') || ' quiet';
+select test.h2f_new_leads('h2f turnn ', 1, '2027-02-19 08:00 America/Toronto');
+update agent_escalations set status = 'done', finished_at = '2027-02-19 12:05 America/Toronto' where id = (select e.id from agent_escalations e where e.source_ref like 'chase:l:%' and e.status = 'queued' order by e.id limit 1);
+select app.agent_chase('2027-02-19 12:10 America/Toronto');
+insert into h2f_place (got) select test.h2f_turns('h2f turnq %') || ' quiet, ' || test.h2f_turns('h2f turnn %') || ' new';
+delete from agent_escalations where source_ref like 'chase:%'; update leads set status = 'spam' where name like 'h2f turn%';
+-- the other way: twenty new leads, twelve quiet customers due since last night and one due for three days: that one is in the first round
+select test.h2f_new_leads('h2f turnm ', 20, '2027-02-19 08:00 America/Toronto');
+select test.h2f_quiet('h2f turnl ', 12, '2027-02-16 20:00 America/Toronto'), test.h2f_quiet('h2f turno ', 1, '2027-02-14 10:00 America/Toronto');
+create temp table h2f_turnx as select count(*) filter (where c.grp = 'lead') as leads, count(*) filter (where c.grp = 'quiet') as quiet from app.chase_rows('2027-02-19 12:00 America/Toronto') c where c.state = 'due' and c.convo in (select 'l:' || id from leads where name like 'h2f turn%');
+select app.agent_chase('2027-02-19 12:00 America/Toronto');
+insert into h2f_place (got) select x.leads || ' leads and ' || x.quiet || ' quiet due: ' || (test.h2f_turns('h2f turnm %') between 1 and 7)::text || ', ' || test.h2f_turns('h2f turno %') from h2f_turnx x;
+select test.eq('REQ-1500: each group has a place in the queue: a new lead does not wait behind the quiet ones, nor a quiet one that is a day late behind the new leads',
+  (select string_agg(got, ' / ' order by n) from h2f_place), '7 quiet / 7 quiet, 1 new / 20 leads and 13 quiet due: true, 1');
+delete from agent_escalations where source_ref like 'chase:%'; update leads set status = 'spam' where name like 'h2f turn%';
 create temp table h2f_plan (n serial, got text);
 create function test.h2f_next(t timestamptz) returns text language sql as $f$ select coalesce(string_agg(concat_ws(':', c.grp, c.state, c.runs, c.via), ','), 'nobody') from app.chase_rows(t) c where c.convo = 'r:' || test.id('renter:h2f_r71') $f$;
 create function test.h2f_out(t timestamptz) returns void language sql as $f$ insert into messages (renter_id, channel, direction, body, sent_by, occurred_at) values (test.id('renter:h2f_r71'), 'portal', 'outbound', 'Still free. First to pay gets it.', test.id('h2f_admin'), t) $f$;

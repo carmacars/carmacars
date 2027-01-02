@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { FUEL_EIGHTHS, eighthsToPct } from '@/features/handover/reading';
+import { RETURN_SURE, isReturnDoubt } from '@/features/handover/skip';
 import { opsAct } from '@/server/actions/ops';
 import { handoverFieldPeople } from '@/server/actions/self-handover';
 import { groupByTime } from './group';
@@ -19,7 +20,7 @@ import { actionWords, checkWords, flagPills, readyForAll, type Option, type Sugg
 // group's last photos; a lead tags who did the handover. Add all does every clear group after a preview.
 interface Pick { id: string; file: File; at: string | null; weak: boolean; gps: { lat: number; lng: number } | null; url: string }
 type Status = 'reading' | 'ready';
-interface Row { km: string; fuel: string; doneBy: string; checked: boolean; state?: 'working' | 'sent' | 'refused' | 'requested'; msg?: string; why?: string }
+interface Row { km: string; fuel: string; doneBy: string; checked: boolean; state?: 'working' | 'sent' | 'refused' | 'requested'; msg?: string; why?: string; /** REQ-1546: the car is here and the time is right */ here?: boolean }
 
 const fmt = (iso: string | null) => (iso ? weekdayDateClockTo(iso) : 'No time on these photos');
 const off = (m: number) => (m < 1 ? 'taken at that time' : m < 90 ? `${m} min apart` : `${Math.round(m / 60)} h apart`);
@@ -121,7 +122,7 @@ export function Bulk({ gapMinutes, lead = false }: { gapMinutes: number; lead?: 
     if (o.needs_record) {
       set(i, { state: 'working', msg: undefined });
       const res = await opsAct('handover_record_now', { booking: o.booking_id, kind: o.kind, at: g.mid, odometer_km: r.km || null,
-        fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: 'Recorded from the photos taken then (catch-up)' });
+        fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: 'Recorded from the photos taken then (catch-up)', ...(r.here ? { return_confirmed: true } : {}) });
       if (!res.ok) { set(i, { state: 'refused', msg: res.message }); return false; }
     }
     queue(i, o);
@@ -135,7 +136,7 @@ export function Bulk({ gapMinutes, lead = false }: { gapMinutes: number; lead?: 
     if (!g || !o || (r.why ?? '').trim().length < 5) { set(i, { msg: 'Say why (at least 5 characters).' }); return; }
     set(i, { state: 'working' });
     const res = await opsAct<{ status?: string }>('handover_override', { booking: o.booking_id, kind: o.kind, at: g.mid, odometer_km: r.km || null,
-      fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: r.why });
+      fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: r.why, ...(r.here ? { return_confirmed: true } : {}) });
     if (!res.ok) { set(i, { state: 'refused', msg: res.message }); return; }
     if (res.data?.status === 'requested') { set(i, { state: 'requested', msg: 'Asked an Admin. Add the photos once it is approved.' }); return; }
     queue(i, o);
@@ -194,7 +195,7 @@ export function Bulk({ gapMinutes, lead = false }: { gapMinutes: number; lead?: 
                 {s?.check && !done && <p className="op-sub" data-testid="op-check-why">{checkWords(s.check_why)}</p>}
                 {opts.length > 1 && !done && <label className="op-change">
                   <span>Not this one?</span>
-                  <select className="select" value={chosen[g.i] ?? 0} onChange={(e) => setChosen((c) => ({ ...c, [g.i]: Number(e.target.value) }))} data-testid="op-change">
+                  <select className="select" value={chosen[g.i] ?? 0} onChange={(e) => { setChosen((c) => ({ ...c, [g.i]: Number(e.target.value) })); set(g.i, { here: false }); }} data-testid="op-change">
                     {opts.map((x, k) => <option key={`${x.booking_id}-${x.kind}`} value={k}>{word(x.kind)} of {x.booking_number}{x.plate ? `, ${x.plate}` : ''}, {off(x.minutes_off)}</option>)}
                   </select>
                 </label>}
@@ -210,6 +211,9 @@ export function Bulk({ gapMinutes, lead = false }: { gapMinutes: number; lead?: 
                 {done ? <p className="op-ok" data-testid="op-group-sent">Added: uploading below.</p>
                   : r.state === 'requested' ? null
                   : needsCheck ? <label className="op-change"><span><input type="checkbox" checked={r.checked} onChange={(e) => set(g.i, { checked: e.target.checked })} data-testid="op-checked" /> I checked: this is the right booking</span></label>
+                  : r.state === 'refused' && o.needs_record && isReturnDoubt(r.msg ?? '') ? <div className="op-reading">
+                      <label className="check op-wide"><input type="checkbox" checked={!!r.here} onChange={(e) => set(g.i, { here: e.target.checked })} data-testid="op-here" /> <span>{RETURN_SURE}</span></label>
+                      <button type="button" className="btn btn--primary" disabled={!r.here} title={r.here ? undefined : 'Tick it first'} onClick={() => void run(g.i)} data-testid="op-here-go">{actionWords(o, g.items.length)}</button></div>
                   : r.state === 'refused' && o.needs_record ? <div className="op-reading">
                       <label className="op-wide"><span>Override: why it must be recorded</span><input className="input" value={r.why ?? ''} onChange={(e) => set(g.i, { why: e.target.value })} data-testid="op-why" /></label>
                       <button type="button" className="btn btn--primary" onClick={() => void override(g.i)} data-testid="op-override">{lead ? 'Override and record' : 'Ask an Admin to override'}</button></div>
