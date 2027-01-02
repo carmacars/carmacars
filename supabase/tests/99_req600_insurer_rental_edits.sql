@@ -850,12 +850,17 @@ select test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_cs'),
 select set_config('app.via', 'via Claude: an Admin', true);
 select test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_via \gset
 select set_config('app.via', '', true);
+-- through a real key, as the connector sends it (the insurer tools never set app.via): the preview is refused too, and a reason still goes on
+select app.api_key_create(test.id('rq6_admin'), test.id('rq6_admin'), 'Hold', array['admin:read', 'admin:write'], encode(sha256('cc_live_rq49'), 'hex'), 'cc_live_rq49') is not null as rq49_x \gset
+create function test.rq49key(p_hold text) returns text language sql as $$ select (x ->> 'ok') || coalesce(': ' || (x ->> 'error'), '') from app.api_call(encode(sha256('cc_live_rq49'), 'hex'), 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'hold', p_hold), 'test') x $$;
+select test.rq49key('') || '/' || test.rq49key(null) || '/' || test.rq49key('Still not confirmed.') || '/' || (select count(*) from insurer_holds) as rq49_key \gset
 select
   test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_admin \gset
 select split_part(test.rq49sends(), '/', 1) || '/' || (select count(*) from insurer_holds) as rq49_after \gset
 rollback;
 select test.eq('REQ-1549: on hold, the invoice, estimate, adjuster email, fax, older email button and Mark sent are refused; no To do', :'rq49_held' || '/' || :'rq49_why' || '/' || :'rq49_todos', repeat('On hold/', 6) || 'The car is not confirmed./0');
-select test.eq('REQ-1549: customer service and a connector key cannot lift it, an Admin can, and then it goes', :'rq49_cs' || '/' || :'rq49_via' || '/' || :'rq49_admin' || '/' || :'rq49_after', 'An Admi/An Admi/ok/ok/0');
+select test.eq('REQ-1549: an Admin''s connector key cannot lift it, and can put it on', :'rq49_key', repeat('false: A person lifts a hold, on the rental''s page/', 2) || 'true/1');
+select test.eq('REQ-1549: customer service and the site''s assistant cannot lift it, an Admin can, and then it goes', :'rq49_cs' || '/' || :'rq49_via' || '/' || :'rq49_admin' || '/' || :'rq49_after', 'An Admi/An Admi/ok/ok/0');
 update agent_roles r set enabled = x.enabled, user_id = x.user_id from rq14_roles x where x.role = r.role;
 
 -- leave nothing for the files that run after this one: its insurers would claim every @example.test sender, and its calls
