@@ -18,8 +18,11 @@ const LOOK_MS = 1500;
 const GUARD_MS = 700;
 /** A call in the browser, or one that rings or runs on the phone line (the caller pop-up). */
 const onCall = (): boolean => voiceState().phase !== 'idle' || !!document.querySelector('.cpop-card.is-live, .cpop-chip.is-live');
-/** Something typed but not sent, a window of the page that is open, or a call: the question waits in one line. */
-function busyNow(self: HTMLDialogElement | null): boolean {
+/** A signature box, the signing steps or a pickup or return checklist on the page (the app's own rule: push/busy.ts). */
+const HOLDS = '.sigpad, [data-testid="esign-flow"], [data-testid="sign-doc-form"], [data-testid="checklist"]';
+/** Something typed but not sent, a window of the page that is open, or a call: the question waits in one line. `hold`: out of sight. */
+function busyNow(self: HTMLDialogElement | null): boolean | 'hold' {
+  if (!typed(self) && document.querySelector(HOLDS)) return 'hold';
   if (onCall()) return true;
   if ([...document.querySelectorAll('dialog[open]')].some((d) => d !== self && !self?.contains(d))) return true;
   const a = document.activeElement;
@@ -34,7 +37,7 @@ export function AskScreen({ quiet = false, topic }: { quiet?: boolean; topic?: s
   const router = useRouter();
   const [list, setList] = useState<Ask[]>([]);
   const [now, setNow] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<boolean | 'hold'>(false);
   const [aside, setAside] = useState<string[]>([]);
   const [want, setWant] = useState<string | null>(null);   // "Answer" pressed on the line: it opens during a call too
   const [shown, setShown] = useState<Ask | null>(null);    // the one on screen, kept while it is open
@@ -93,7 +96,7 @@ export function AskScreen({ quiet = false, topic }: { quiet?: boolean; topic?: s
     return () => clearInterval(t);
   }, [any]);
 
-  const view = askView(list, now, { busy: busy && !list.some((x) => x.id === want), aside, onPage, shown: shown?.id });
+  const view = askView(list, now, { busy: busy === 'hold' ? busy : busy && !list.some((x) => x.id === want), aside, onPage, shown: shown?.id });
   const q = late ?? view.q;
   const mode = late ? (busy && want !== late.id ? 'bar' : 'full') : view.mode;
   useEffect(() => {
@@ -123,8 +126,10 @@ export function AskScreen({ quiet = false, topic }: { quiet?: boolean; topic?: s
         onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); if (late) setLate(null); else if (q) putAside(q.id); } }}
         onClose={(e) => { if (e.target === e.currentTarget && mode === 'full' && q && !late) putAside(q.id); }}
         onClickCapture={(e) => { if (Date.now() - since.current < GUARD_MS) { e.preventDefault(); e.stopPropagation(); } }}>
+        {/* an iPhone has no Esc and no back: the question steps down to one line on the page below */}
+        {q && <button type="button" className="btn btn--ghost btn--sm ask-full__x" onClick={() => { if (late) { setLate(null); setNote(null); } else putAside(q.id); }} data-testid="ask-close">Close</button>}
         {q && <div className="ask-full__in">
-          {note && <p className="ask__note" role="status" data-testid="ask-note">{note}{late && <> <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setLate(null); setNote(null); }}>Close</button></>}</p>}
+          {note && <p className="ask__note" role="status" data-testid="ask-note">{note}</p>}
           {!late && view.more > 0 && <p className="small muted">{view.more} more after this one</p>}
           <AskCard key={q.id} q={q} refresh={[]} titleId="ask-t" onRecord={() => putAside(q.id)} />
         </div>}
