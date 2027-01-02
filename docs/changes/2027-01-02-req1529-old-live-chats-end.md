@@ -5,6 +5,7 @@ A chat whose visitor left waited as a follow-up for ever: 28 stood under "Now" o
 Two alerts a function writes by itself still opened a list. The one about an email that failed now opens that email, and the one about a document to sign opens the document. Older ones about a failed email are mended.
 
 ## Guides
+No guide change: no screen changes.
 None: no button or page changed.
 
 ## For Admin

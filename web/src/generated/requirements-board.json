@@ -10613,10 +10613,10 @@
   "id": "REQ-1148",
   "title": "The role agents run on the company's server, not an office PC (Dec 13 2026)",
   "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 21:08 UTC (the owner: \"Since we're using the Claude Agents SDK with Claude API credits, can't it run on the cloud?\")",
   "done_when": "agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.",
-  "reason": "infra/vps/agents/ (Dockerfile, docker-compose.yml, make-keys.sh), scripts/deploy/agents.sh, .github/workflows/agents.yml, .github/workflows/deploy-vps.yml (Role agents on the server), office-agent/agent.mjs (CARMA_STATE_DIR)",
+  "reason": "",
   "test": "office-agent/agent.test.mjs (state folder for the ledger)"
  },
  {
@@ -13153,10 +13153,10 @@
   "id": "REQ-1444",
   "title": "The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:36 UTC (the owner)",
   "done_when": "the agents on the server run with it.",
-  "reason": "office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json",
+  "reason": "",
   "test": "office-agent/agent.test.mjs"
  },
  {
@@ -13686,8 +13686,8 @@
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "every text and email to a customer that follows a thread's finding shows an agent, code or the website AI as its author.",
-  "reason": "in force since Dec 27 2026; no check in code refuses a thread's own message to a customer yet.",
-  "test": ""
+  "reason": "in force since Dec 27 2026. Jan 2 2027: the connector refuses a text or message to a customer from any key that is not an agent's, unless why_not_agent says who asked for it or what stopped the agent (web/src/features/api-access/promises.ts agentFirst, web/src/app/api/mcp/rout...",
+  "test": "web/src/features/api-access/tools.test.ts (REQ-1472)"
  },
  {
   "id": "REQ-1473",
