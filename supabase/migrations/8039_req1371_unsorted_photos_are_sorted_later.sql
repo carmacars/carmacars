@@ -36,10 +36,13 @@ create function public.server_handover_try(p_path text) returns void
 language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
   update condition_report_photos set sort_tries = sort_tries + 1, sort_tried_at = now() where storage_path = p_path and angle is null and shot = 'other'
 $$;
-select pg_temp.patch_fn('app.server_jobs_due()'::regprocedure, $o$select app.server_jobs_due_pre7867() ||$o$,
-  $n$select app.server_jobs_due_pre7867()
-    || case when exists (select 1 from app.handover_sort_left(1)) and public.server_handover_unsorted(null) ->> 'model' is not null then '{"id_review": true}'::jsonb else '{}'::jsonb end   -- 8039
-    ||$n$);
+-- wrapped like 8004 to 8034, which each put a new function around this one
+alter function app.server_jobs_due() rename to server_jobs_due_pre8039;
+create function app.server_jobs_due() returns jsonb
+language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select app.server_jobs_due_pre8039() || case when exists (select 1 from app.handover_sort_left(1)) and public.server_handover_unsorted(null) ->> 'model' is not null then '{"id_review": true}'::jsonb else '{}'::jsonb end $$;
+revoke all on function app.server_jobs_due(), app.server_jobs_due_pre8039() from public, anon, authenticated;
+grant execute on function app.server_jobs_due(), app.server_jobs_due_pre8039() to service_role;
 
 revoke all on function app.handover_photo_waits(condition_report_photos), app.handover_sort_left(integer), public.server_handover_sort_left(integer), public.server_handover_try(text) from public, anon, authenticated;
 grant execute on function app.handover_photo_waits(condition_report_photos), app.handover_sort_left(integer), public.server_handover_sort_left(integer), public.server_handover_try(text) to service_role;

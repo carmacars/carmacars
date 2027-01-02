@@ -82,8 +82,8 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
     select distinct on (d.driver_id, k.num) b.id as booking_id, d.driver_id, k.num as licence_number, i.province, b.pickup_at
       from bookings b
       join booking_drivers d on d.booking_id = b.id and d.driver_id is not null
-      cross join lateral (select app.licence_number_in_use(b.id, d.driver_id) as num) k
-      cross join lateral (select app.licence_place(d.driver_id, k.num) as province) i
+      cross join lateral (select app.licence_number_in_use(b.id, d.driver_id) as num offset 0) k
+      cross join lateral (select app.licence_place(d.driver_id, k.num) as province offset 0) i
       left join lateral (select c.result, c.checked_at from licence_province_checks c where c.driver_id = d.driver_id and c.licence_number = k.num
                           order by c.checked_at desc limit 1) a on true
       left join lateral (select greatest((select max(l.created_at) from licence_reads l where l.driver_id = d.driver_id),
@@ -147,8 +147,8 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
               when p.place = any (app.licence_places_checked()) then 'no answer yet'
               when p.place is null then 'we could not read where it was issued'
               else 'there is no check for the place that issued it yet' end
-    from (select app.licence_number_in_use(p_booking, p_driver) as num) k
-    cross join lateral (select app.licence_place(p_driver, k.num) as place) p
+    from (select app.licence_number_in_use(p_booking, p_driver) as num offset 0) k
+    cross join lateral (select app.licence_place(p_driver, k.num) as place offset 0) p
     left join lateral (select x.result, x.counts from licence_province_checks x where x.driver_id = p_driver and x.licence_number = k.num and x.result <> 'failed' order by x.checked_at desc limit 1) c on true
    where k.num is not null
 $$;

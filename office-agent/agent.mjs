@@ -235,7 +235,7 @@ const WHOSE = [['finance', /e-?transfer|receipt|dispute|payment/i], ['fleet', /h
 const NEVER_PASSED = /refund|money back|(?:send|sent|give)[^.]{0,30}\bback\b|waiv|lawyer|police|injur|accident|collision|crash|smoke|damage|safety|unsafe|brake/i;
 const otherAgent = (r) => {
   if (['money_out', 'money_off', 'owner_account', 'licence', 'damage'].includes(r.block) || NEVER_PASSED.test(String(r.summary ?? ''))) return undefined;
-  if (['cs', 'sales', 'fleet', 'finance'].includes(r.to)) return r.to;
+  if (['cs', 'sales', 'fleet', 'finance', 'growth'].includes(r.to)) return r.to;
   return PERSON_BLOCKS.includes(r.block) || FOR_A_PERSON.test(String(r.summary ?? '')) ? undefined : WHOSE.find(([, re]) => re.test(String(r.summary ?? '')))?.[0];
 };
 
@@ -447,7 +447,6 @@ async function main() {
   };
   const read = async () => {
     const paid = (r) => runBudget(r, spendNow(), undefined, false) > 0;   // no money for it now: later in the day, not lost for the day
-    for (const r of roles.filter(paid)) { try { await learn(r, spendNow()); } catch (e) { if (!/switched off/.test(e.message)) log(r, 'learning failed:', e.message); } }
     // REQ-1530: beside the work, so no customer waits for it; one role after the other, so each sees what the one before it cost
     for (const r of roles.filter(paid)) {
       try { const d = await review(r, spendNow, { call: site, run: claude }); if (d) log(r, `second reader: ${d.read} conversations read, ${d.found} with a fault`);
